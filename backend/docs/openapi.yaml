@@ -1,0 +1,465 @@
+openapi: 3.0.1
+info:
+  title: ReservaYa API
+  description: API REST para reservar citas con negocios locales de servicios.
+  version: 1.0.0
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+tags:
+- name: Usuarios
+  description: Registro de cuenta y gestión del perfil del usuario autenticado
+- name: Sesiones
+  description: Inicio de sesión y emisión del token JWT
+paths:
+  /api/v1/usuarios/perfil:
+    get:
+      tags:
+      - Usuarios
+      summary: Consultar el perfil del usuario autenticado
+      description: "Devuelve los datos del usuario dueño del token. Requiere Authorization:\
+        \ Bearer."
+      operationId: perfil
+      responses:
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: Perfil del usuario
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiUsuarioResponse"
+        "401":
+          description: "Token ausente, inválido o vencido"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "404":
+          description: El usuario ya no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Usuarios
+      summary: Actualizar el perfil del usuario autenticado
+      description: "Modifica el nombre completo. Requiere Authorization: Bearer."
+      operationId: actualizarPerfil
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActualizarPerfilRequest"
+        required: true
+      responses:
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: Perfil actualizado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiUsuarioResponse"
+        "400":
+          description: Datos de entrada no válidos
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "401":
+          description: "Token ausente, inválido o vencido"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Usuarios
+      summary: Eliminar la cuenta del usuario autenticado
+      description: "Borrado lógico: la cuenta queda inactiva y ya no puede iniciar\
+        \ sesión."
+      operationId: eliminarCuenta
+      responses:
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "204":
+          description: Cuenta desactivada (sin cuerpo)
+        "401":
+          description: "Token ausente, inválido o vencido"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+      security:
+      - bearerAuth: []
+  /api/v1/usuarios:
+    post:
+      tags:
+      - Usuarios
+      summary: Registro de un nuevo usuario
+      description: "Crea una cuenta de cliente o de proveedor. Endpoint público: no\
+        \ requiere token. La contraseña se guarda cifrada con BCrypt."
+      operationId: registrar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistroUsuarioRequest"
+        required: true
+      responses:
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: El correo ya está registrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "201":
+          description: Usuario creado correctamente
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiUsuarioResponse"
+        "400":
+          description: Datos de entrada no válidos
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+  /api/v1/sesiones:
+    post:
+      tags:
+      - Sesiones
+      summary: Iniciar sesión
+      description: "Valida el correo y la contraseña y devuelve un access token JWT\
+        \ (Bearer) que dura 15 minutos. Endpoint público: no requiere token."
+      operationId: iniciarSesion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "403":
+          description: La cuenta no está activa
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: Inicio de sesión correcto
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiTokenResponse"
+        "400":
+          description: Datos de entrada no válidos
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "401":
+          description: Correo o contraseña incorrectos
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+components:
+  schemas:
+    CampoInvalido:
+      type: object
+      properties:
+        campo:
+          type: string
+          description: Nombre del campo
+          example: password
+        mensaje:
+          type: string
+          description: Motivo del error
+          example: La contraseña debe tener entre 12 y 72 caracteres
+      description: Campo que no cumplió una validación
+    ErrorEstandar:
+      type: object
+      properties:
+        type:
+          type: string
+          description: URI que identifica el tipo de error
+          example: https://api.reservaya.com/errors/user-already-exists
+        title:
+          type: string
+          description: Resumen corto del error
+          example: Recurso duplicado
+        status:
+          type: integer
+          description: Código de estado HTTP
+          format: int32
+          example: 409
+        detail:
+          type: string
+          description: Explicación del error
+          example: El correo electrónico ya está registrado.
+        instance:
+          type: string
+          description: Ruta que originó el error
+          example: /api/v1/usuarios
+        code:
+          type: string
+          description: Código interno del error
+          example: USER_ALREADY_EXISTS
+        timestamp:
+          type: string
+          description: "Momento del error (UTC, ISO-8601)"
+          example: 2026-11-20T01:24:15.220Z
+        errors:
+          type: array
+          description: "Solo en errores de validación (400): campos que no cumplen\
+            \ las reglas"
+          items:
+            $ref: "#/components/schemas/CampoInvalido"
+      description: "Error estandarizado (Problem Details, RFC 7807) que devuelve el\
+        \ manejo global de excepciones"
+    ActualizarPerfilRequest:
+      required:
+      - nombreCompleto
+      type: object
+      properties:
+        nombreCompleto:
+          maxLength: 100
+          minLength: 2
+          type: string
+          description: Nuevo nombre completo
+          example: Mariana López Hernández
+      description: Datos que se pueden modificar del perfil
+    Meta:
+      type: object
+      properties:
+        version:
+          type: string
+          description: Versión de la API
+          example: 1.0.0
+        timestamp:
+          type: string
+          description: "Momento de la respuesta (UTC, ISO-8601)"
+          example: 2026-11-20T01:12:08.629Z
+      description: Metadatos de la respuesta
+    RespuestaApiUsuarioResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/UsuarioResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    UsuarioResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador único
+          format: int64
+          example: 1
+        nombreCompleto:
+          type: string
+          description: Nombre completo
+          example: Mariana López
+        correoElectronico:
+          type: string
+          description: Correo electrónico
+          example: mariana@ejemplo.com
+        rol:
+          type: string
+          description: Rol de la cuenta
+          example: cliente
+          enum:
+          - cliente
+          - proveedor
+        estado:
+          type: string
+          description: Estado de la cuenta
+          example: activo
+          enum:
+          - pendiente_verificacion
+          - activo
+          - inactivo
+        creadoEn:
+          type: string
+          description: Fecha de creación (UTC)
+          format: date-time
+          example: 2026-11-20T01:12:08.557916Z
+      description: Datos de un usuario. Nunca incluye la contraseña
+    RegistroUsuarioRequest:
+      required:
+      - correoElectronico
+      - nombreCompleto
+      - password
+      type: object
+      properties:
+        nombreCompleto:
+          maxLength: 100
+          minLength: 2
+          type: string
+          description: Nombre completo del usuario
+          example: Mariana López
+        correoElectronico:
+          maxLength: 150
+          minLength: 0
+          type: string
+          description: Correo electrónico (único en el sistema)
+          format: email
+          example: mariana@ejemplo.com
+        password:
+          maxLength: 72
+          minLength: 12
+          pattern: "^(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).*$"
+          type: string
+          description: "Contraseña: de 12 a 72 caracteres, con al menos una mayúscula,\
+            \ un número y un carácter especial"
+          format: password
+          example: PasswordSegura123!
+        rol:
+          pattern: ^(cliente|proveedor)$
+          type: string
+          description: "Rol de la cuenta. Si no se envía, será cliente"
+          example: cliente
+          default: cliente
+          enum:
+          - cliente
+          - proveedor
+      description: Datos para registrar una cuenta nueva
+    LoginRequest:
+      required:
+      - correoElectronico
+      - password
+      type: object
+      properties:
+        correoElectronico:
+          minLength: 1
+          type: string
+          description: Correo con el que se registró el usuario
+          format: email
+          example: mariana@ejemplo.com
+        password:
+          minLength: 1
+          type: string
+          description: Contraseña de la cuenta
+          format: password
+          example: PasswordSegura123!
+      description: Credenciales para iniciar sesión
+    RespuestaApiTokenResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/TokenResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: "JWT que se manda en cada petición protegida: Authorization:\
+            \ Bearer <token>"
+          example: eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOi...
+        tokenType:
+          type: string
+          description: Tipo de token
+          example: Bearer
+        expiraEn:
+          type: integer
+          description: Segundos que faltan para que el token expire
+          format: int64
+          example: 900
+      description: Token de acceso JWT devuelto al iniciar sesión
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: Pega solo el accessToken que devuelve POST /api/v1/sesiones
+      scheme: bearer
+      bearerFormat: JWT

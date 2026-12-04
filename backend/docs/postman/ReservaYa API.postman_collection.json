@@ -1,0 +1,457 @@
+{
+  "info": {
+    "_postman_id": "7b4fc5fb-ed60-4bd1-b1ab-5f919208636f",
+    "name": "ReservaYa API",
+    "description": "Colección de pruebas de la API de ReservaYa (Spring Boot).\n\nOrden recomendado: 1) Registro de usuario, 2) Iniciar sesión (guarda el token), 3) Consultar / actualizar perfil, 4) Eliminar cuenta al final.\n\nSeleccionar el entorno 'ReservaYa - Desarrollo (dev)' o 'ReservaYa - Producción (prod)'.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60343778",
+    "_collection_link": "https://go.postman.co/collection/60343778-7b4fc5fb-ed60-4bd1-b1ab-5f919208636f?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1 - Registro de usuario",
+      "item": [
+        {
+          "name": "Registro de usuario (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"correoPrueba\", \"usuario\" + Date.now() + \"@ejemplo.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"success = true y no expone la contraseña\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data).to.not.have.property(\"password\");",
+                  "  pm.expect(json.data).to.not.have.property(\"passwordHash\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Mariana López\",\n  \"correoElectronico\": \"{{correoPrueba}}\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"rol\": \"cliente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ]
+            },
+            "description": "DTO RegistroUsuarioRequest. Endpoint público. Genera un correo único en cada ejecución."
+          },
+          "response": []
+        },
+        {
+          "name": "Registro con correo repetido (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409 Conflict\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"code = USER_ALREADY_EXISTS\", function () { pm.expect(pm.response.json().code).to.eql(\"USER_ALREADY_EXISTS\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Mariana López\",\n  \"correoElectronico\": \"{{correoPrueba}}\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"rol\": \"cliente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ]
+            },
+            "description": "Ejecutar después del registro. Debe responder 409 con code USER_ALREADY_EXISTS."
+          },
+          "response": []
+        },
+        {
+          "name": "Registro con datos inválidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"code = VALIDATION_ERROR y lista errors\", function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.code).to.eql(\"VALIDATION_ERROR\");",
+                  "  pm.expect(json.errors).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"P\",\n  \"correoElectronico\": \"esto-no-es-un-correo\",\n  \"password\": \"123\",\n  \"rol\": \"cliente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "usuarios"
+              ]
+            },
+            "description": "Incumple las validaciones del DTO. Debe responder 400 con la lista errors."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2 - Sesiones",
+      "item": [
+        {
+          "name": "Iniciar sesión (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Devuelve accessToken Bearer\", function () {",
+                  "  pm.expect(json.data.accessToken).to.be.a(\"string\");",
+                  "  pm.expect(json.data.tokenType).to.eql(\"Bearer\");",
+                  "});",
+                  "pm.environment.set(\"accessToken\", json.data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoElectronico\": \"{{correoPrueba}}\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sesiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sesiones"
+              ]
+            },
+            "description": "DTO LoginRequest. Devuelve TokenResponse. El script guarda el token en {{accessToken}}."
+          },
+          "response": []
+        },
+        {
+          "name": "Iniciar sesión con credenciales inválidas (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401 Unauthorized\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"code = INVALID_CREDENTIALS\", function () { pm.expect(pm.response.json().code).to.eql(\"INVALID_CREDENTIALS\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoElectronico\": \"{{correoPrueba}}\",\n  \"password\": \"ContraseñaIncorrecta1!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sesiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sesiones"
+              ]
+            },
+            "description": "Debe responder 401 con code INVALID_CREDENTIALS."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 - Perfil del usuario",
+      "item": [
+        {
+          "name": "Consultar perfil (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Devuelve el correo del usuario de prueba\", function () {",
+                  "  pm.expect(pm.response.json().data.correoElectronico).to.eql(pm.environment.get(\"correoPrueba\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/usuarios/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "usuarios",
+                "perfil"
+              ]
+            },
+            "description": "Requiere Authorization: Bearer. Devuelve UsuarioResponse del usuario autenticado."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar perfil sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401 Unauthorized\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"code = UNAUTHORIZED\", function () { pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/usuarios/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "usuarios",
+                "perfil"
+              ]
+            },
+            "description": "Sin token debe responder 401 con code UNAUTHORIZED."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar perfil (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"El nombre cambió\", function () {",
+                  "  pm.expect(pm.response.json().data.nombreCompleto).to.eql(\"Mariana López Hernández\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Mariana López Hernández\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/usuarios/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "usuarios",
+                "perfil"
+              ]
+            },
+            "description": "DTO ActualizarPerfilRequest. Requiere Bearer."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar cuenta (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/usuarios/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "usuarios",
+                "perfil"
+              ]
+            },
+            "description": "Borrado lógico: la cuenta queda inactiva. Ejecutar al final del flujo."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
+}

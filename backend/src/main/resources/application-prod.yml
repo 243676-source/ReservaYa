@@ -1,0 +1,9 @@
+spring:
+  jpa:
+    show-sql: false
+logging:
+  level:
+    com.reservaya.backend: INFO
+server:
+  forward-headers-strategy: framework
+  port: ${PORT:8080}
