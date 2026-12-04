@@ -4,6 +4,7 @@ import { get, post, put } from '../api.js';
 import Alerta from '../components/Alerta.jsx';
 import Cargando from '../components/Cargando.jsx';
 import Mapa from '../components/Mapa.jsx';
+import Sugerencias from '../components/Sugerencias.jsx';
 
 const VACIO = { nombre: '', descripcion: '', categoria: '', direccion: '', telefono: '', horaApertura: '09:00', horaCierre: '18:00', latitud: '', longitud: '' };
 const CATEGORIAS = ['barbería', 'spa', 'consultorio', 'taller', 'estética', 'veterinaria', 'gimnasio'];
@@ -15,6 +16,8 @@ export default function NegocioForm() {
   const [form, setForm] = useState(editando ? null : VACIO);
   const [manual, setManual] = useState(false);
   const [encontrada, setEncontrada] = useState(null);
+  const [opciones, setOpciones] = useState(null);
+  const [fijadaEnMapa, setFijadaEnMapa] = useState(false);
   const [error, setError] = useState(null);
   const [ubicando, setUbicando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -28,9 +31,10 @@ export default function NegocioForm() {
     })).catch(setError);
   }, [editando, id]);
 
-  const puntos = useMemo(() => (form?.latitud && form?.longitud && !Number.isNaN(Number(form.latitud)) && !Number.isNaN(Number(form.longitud))
-    ? [{ id: 0, lat: Number(form.latitud), lng: Number(form.longitud), titulo: form.nombre || 'Mi negocio', subtitulo: form.direccion }]
-    : []), [form]);
+  const posicion = useMemo(() => (form?.latitud !== '' && form?.longitud !== '' && form?.latitud != null
+    && !Number.isNaN(Number(form.latitud)) && !Number.isNaN(Number(form.longitud))
+    ? { lat: Number(form.latitud), lng: Number(form.longitud), titulo: form.nombre || 'Mi negocio' }
+    : null), [form]);
 
   if (!form) return error ? <Alerta error={error} /> : <Cargando />;
 
@@ -38,7 +42,10 @@ export default function NegocioForm() {
     const { name, value } = e.target;
     const siguiente = { ...form, [name]: value };
     // Si cambia la dirección, las coordenadas anteriores ya no sirven (salvo captura manual).
-    if (name === 'direccion' && !manual) { siguiente.latitud = ''; siguiente.longitud = ''; setEncontrada(null); }
+    // Si el usuario marcó el punto en el mapa, lo respetamos aunque ajuste el texto de la dirección.
+    if (name === 'direccion' && !manual && !fijadaEnMapa) {
+      siguiente.latitud = ''; siguiente.longitud = ''; setEncontrada(null); setOpciones(null);
+    }
     setForm(siguiente);
   };
 
@@ -46,15 +53,27 @@ export default function NegocioForm() {
     setError(null);
     setUbicando(true);
     try {
-      const u = await get(`/api/v1/ubicaciones/busqueda?direccion=${encodeURIComponent(form.direccion)}`);
-      setForm({ ...form, latitud: String(u.latitud), longitud: String(u.longitud) });
-      setEncontrada(u.direccionEncontrada);
+      const sugerencias = await get(`/api/v1/ubicaciones/sugerencias?direccion=${encodeURIComponent(form.direccion)}`);
+      setOpciones(sugerencias);
+      elegirSugerencia(sugerencias[0]);
     } catch (err) {
       setError(err);
       if (err.status === 502 || err.status === 503) setManual(true);
     } finally {
       setUbicando(false);
     }
+  };
+
+  const elegirSugerencia = (u) => {
+    setForm((f) => ({ ...f, latitud: String(u.latitud), longitud: String(u.longitud) }));
+    setEncontrada(u.direccionEncontrada);
+    setFijadaEnMapa(false);
+  };
+
+  const elegirEnMapa = (lat, lng) => {
+    setForm((f) => ({ ...f, latitud: String(lat), longitud: String(lng) }));
+    setEncontrada('el punto que marcaste en el mapa');
+    setFijadaEnMapa(true);
   };
 
   const guardar = async (e) => {
@@ -129,9 +148,13 @@ export default function NegocioForm() {
           <button type="button" className="btn btn-secundario" onClick={ubicar} disabled={!form.direccion.trim() || ubicando}>
             {ubicando ? 'Buscando…' : 'Ubicar en el mapa'}
           </button>
-          {encontrada && <p className="chico tenue">Nominatim encontró: {encontrada}</p>}
-          {!puntos.length && !manual && <p className="chico tenue">Si no la ubicas, el sistema la buscará al guardar.</p>}
-          {puntos.length > 0 && <Mapa puntos={puntos} alto={220} />}
+          {encontrada && <p className="chico tenue">Ubicación: {encontrada}</p>}
+          <Sugerencias opciones={opciones} elegida={posicion} onElegir={elegirSugerencia} />
+          <p className="chico tenue">
+            Para el lugar exacto, haz clic en el mapa o arrastra el pin azul hasta tu negocio.
+            {!posicion && !manual && ' Si no marcas nada, el sistema buscará la dirección al guardar.'}
+          </p>
+          <Mapa origen={posicion} alto={280} onElegir={elegirEnMapa} />
           <label className="check">
             <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
             Capturar coordenadas manualmente

@@ -4,6 +4,7 @@ import { api, get } from '../api.js';
 import Alerta from '../components/Alerta.jsx';
 import Cargando from '../components/Cargando.jsx';
 import Mapa from '../components/Mapa.jsx';
+import Sugerencias from '../components/Sugerencias.jsx';
 
 const LIMITE = 12;
 
@@ -20,6 +21,7 @@ export default function Negocios() {
   const [cercanos, setCercanos] = useState(null);
   const [origen, setOrigen] = useState(null);
   const [buscando, setBuscando] = useState(false);
+  const [opciones, setOpciones] = useState(null);
 
   useEffect(() => {
     setError(null);
@@ -28,14 +30,13 @@ export default function Negocios() {
       .catch(setError);
   }, [pagina]);
 
-  const buscarCercanos = async (e) => {
-    e.preventDefault();
+  // Busca negocios alrededor de un punto { latitud, longitud, direccionEncontrada }.
+  const buscarDesde = async (u) => {
     setError(null);
     setBuscando(true);
     try {
-      const ubicacion = await get(`/api/v1/ubicaciones/busqueda?direccion=${encodeURIComponent(direccion)}`);
-      const encontrados = await get(`/api/v1/negocios/cercanos?latitud=${ubicacion.latitud}&longitud=${ubicacion.longitud}&radioKm=${radioKm}`);
-      setOrigen({ lat: ubicacion.latitud, lng: ubicacion.longitud, texto: ubicacion.direccionEncontrada, radioKm });
+      const encontrados = await get(`/api/v1/negocios/cercanos?latitud=${u.latitud}&longitud=${u.longitud}&radioKm=${radioKm}`);
+      setOrigen({ lat: u.latitud, lng: u.longitud, texto: u.direccionEncontrada, radioKm });
       setCercanos(encontrados);
     } catch (err) {
       setError(err);
@@ -44,7 +45,36 @@ export default function Negocios() {
     }
   };
 
-  const limpiar = () => { setCercanos(null); setOrigen(null); };
+  const buscarCercanos = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setBuscando(true);
+    try {
+      const sugerencias = await get(`/api/v1/ubicaciones/sugerencias?direccion=${encodeURIComponent(direccion)}`);
+      setOpciones(sugerencias);
+      await buscarDesde(sugerencias[0]);
+    } catch (err) {
+      setError(err);
+      setBuscando(false);
+    }
+  };
+
+  const elegirEnMapa = (lat, lng) => {
+    setOpciones(null);
+    buscarDesde({ latitud: lat, longitud: lng, direccionEncontrada: 'el punto que marcaste en el mapa' });
+  };
+
+  const usarMiUbicacion = () => {
+    if (!navigator.geolocation) { setError(new Error('Tu navegador no permite obtener tu ubicación.')); return; }
+    setBuscando(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setOpciones(null); buscarDesde({ latitud: p.coords.latitude, longitud: p.coords.longitude, direccionEncontrada: 'tu ubicación actual' }); },
+      () => { setBuscando(false); setError(new Error('No se pudo obtener tu ubicación. Revisa el permiso de ubicación del navegador.')); },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+
+  const limpiar = () => { setCercanos(null); setOrigen(null); setOpciones(null); };
 
   const base = cercanos ?? lista;
   const visibles = useMemo(() => {
@@ -79,8 +109,10 @@ export default function Negocios() {
           </select>
         </label>
         <button className="btn btn-primario" disabled={buscando}>{buscando ? 'Buscando…' : 'Buscar cercanos'}</button>
+        <button type="button" className="btn btn-fantasma" onClick={usarMiUbicacion} disabled={buscando}>Usar mi ubicación</button>
         {cercanos && <button type="button" className="btn btn-fantasma" onClick={limpiar}>Ver todos</button>}
       </form>
+      <p className="chico tenue">También puedes hacer clic en el mapa (o arrastrar el pin azul) para buscar desde ese punto exacto.</p>
 
       <Alerta error={error} />
       {origen && cercanos && (
@@ -88,6 +120,7 @@ export default function Negocios() {
           {cercanos.length} negocio(s) a menos de {origen.radioKm} km de <strong>{origen.texto}</strong>
         </Alerta>
       )}
+      <Sugerencias opciones={opciones} elegida={origen} onElegir={buscarDesde} />
 
       {visibles === null ? <Cargando /> : (
         <div className="negocios-layout">
@@ -118,7 +151,7 @@ export default function Negocios() {
             )}
           </div>
           <aside className="mapa-lateral">
-            <Mapa puntos={puntos} origen={origen} radioKm={origen ? origen.radioKm : null} alto={460} />
+            <Mapa puntos={puntos} origen={origen} radioKm={origen ? origen.radioKm : null} alto={460} onElegir={elegirEnMapa} />
           </aside>
         </div>
       )}

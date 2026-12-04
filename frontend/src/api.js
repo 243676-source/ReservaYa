@@ -1,5 +1,3 @@
-// Cliente de la API de ReservaYa: agrega el token, lo renueva con el refresh token
-// cuando vence y convierte los errores RFC 7807 en ApiError.
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 
 const CLAVE = 'reservaya.sesion';

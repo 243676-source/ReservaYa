@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/ubicaciones")
 @SecurityRequirement(name = "bearerAuth")
@@ -28,5 +30,11 @@ public class UbicacionController {
     @Operation(summary = "Convertir una dirección en latitud y longitud (Nominatim)")
     public RespuestaApi<UbicacionResponse> buscar(@RequestParam String direccion) {
         return RespuestaApi.ok(ubicacionService.geocodificar(direccion));
+    }
+
+    @GetMapping("/sugerencias")
+    @Operation(summary = "Hasta 5 coincidencias de una dirección (Nominatim) para elegir la correcta")
+    public RespuestaApi<List<UbicacionResponse>> sugerencias(@RequestParam String direccion) {
+        return RespuestaApi.ok(ubicacionService.sugerencias(direccion));
     }
 }

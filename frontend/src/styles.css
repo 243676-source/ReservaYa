@@ -219,3 +219,12 @@ button.servicio:disabled { cursor: default; }
   .tarjeta-form { padding: 22px; }
   .selector-rol { grid-template-columns: 1fr; }
 }
+
+/* Coincidencias de dirección y mapa en el que se puede marcar un punto */
+.sugerencias ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.sugerencia { width: 100%; text-align: left; font: inherit; font-size: .88rem; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--borde); background: #fff; cursor: pointer; color: inherit; }
+.sugerencia:hover { border-color: #2f5d8a; }
+.sugerencia.activa { border-color: #2f5d8a; background: #e8f0f8; font-weight: 600; }
+.mapa-elegible { cursor: crosshair; }
+.mapa-elegible .leaflet-interactive, .mapa-elegible .leaflet-marker-icon { cursor: pointer; }
