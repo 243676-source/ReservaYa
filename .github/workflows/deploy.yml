@@ -14,9 +14,9 @@ name: CI/CD ReservaYa
 # -------------------------------------------------------------------------------------
 on:
   push:
-    branches: [master, ci-cd]          # cada push a la rama principal o a la rama de CI/CD
+    branches: [main, ci-cd]            # cada push a la rama principal o a la rama de CI/CD
   pull_request:
-    branches: [master]                 # cada PR que quiera entrar a master (solo CI, sin desplegar)
+    branches: [main]                   # cada PR que quiera entrar a main (solo CI, sin desplegar)
   workflow_dispatch:                   # botón "Run workflow" o `gh workflow run deploy.yml`
 
 # Mínimo privilegio: por defecto el GITHUB_TOKEN solo puede LEER el código.
@@ -125,7 +125,7 @@ jobs:
 
   # -----------------------------------------------------------------------------------
   # 4. JOB DE CI · IMAGEN DOCKER del backend
-  #    En PR solo se construye (prueba que el Dockerfile funciona); en master se publica.
+  #    En PR solo se construye (prueba que el Dockerfile funciona); en main se publica.
   # -----------------------------------------------------------------------------------
   docker:
     name: Imagen Docker del backend
@@ -155,9 +155,9 @@ jobs:
           images: ${{ env.IMAGE_NAME }}
           tags: |
             type=sha,prefix=
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
-      - name: Construir (y publicar en master) la imagen
+      - name: Construir (y publicar en main) la imagen
         uses: docker/build-push-action@v6
         with:
           context: backend
@@ -173,8 +173,8 @@ jobs:
   deploy:
     name: CD · Desplegar a producción
     needs: [backend, frontend, docker] # solo si TODO el CI salió en verde
-    # Solo en la rama master y nunca desde un pull request.
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # Solo en la rama main y nunca desde un pull request.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
