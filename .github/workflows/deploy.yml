@@ -224,14 +224,25 @@ jobs:
         run: |
           npm install -g vercel
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          # Las variables marcadas como "Sensitive" en Vercel no se descargan con vercel pull: llegan como
+          # "[SENSITIVE]" y Vite las incrusta tal cual en el bundle (el login terminaba en un 404).
+          # La URL del backend no es secreta, así que se toma de la variable del repositorio.
+          sed -i '/^VITE_API_URL=/d' .vercel/.env.production.local
+          echo 'VITE_API_URL="${{ vars.BACKEND_URL }}"' >> .vercel/.env.production.local
           vercel build --prod --token="$VERCEL_TOKEN"
+          # Guarda: no publicar un bundle sin la URL del backend o con un valor de relleno.
+          if grep -rq "\[SENSITIVE\]" .vercel/output/static; then
+            echo "::error::El bundle contiene '[SENSITIVE]': revisa las variables de entorno de Vercel"; exit 1
+          fi
+          grep -rqF "${{ vars.BACKEND_URL }}" .vercel/output/static/assets \
+            || { echo "::error::El bundle no contiene la URL del backend"; exit 1; }
           vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
 
       - name: Verificar que el servicio web responde (smoke test)
         run: |
           for i in $(seq 1 30); do
             api=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.BACKEND_URL }}/v3/api-docs" || true)
-            web=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.FRONTEND_URL }}" || true)
+            web=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.FRONTEND_URL }}/login" || true)  # una ruta del SPA, no solo la raíz
             echo "Intento $i · API: $api · Frontend: $web"
             if [ "$api" = "200" ] && [ "$web" = "200" ]; then
               echo "### Despliegue verificado ✅" >> "$GITHUB_STEP_SUMMARY"
