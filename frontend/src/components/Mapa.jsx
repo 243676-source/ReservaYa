@@ -20,6 +20,7 @@ export default function Mapa({ puntos = [], origen = null, radioKm = null, alto 
   const capa = useRef(null);
   const elegir = useRef(onElegir);
   elegir.current = onElegir;
+  const elegible = onElegir != null;
 
   useEffect(() => {
     mapa.current = L.map(div.current, { scrollWheelZoom: false }).setView([16.7531, -93.1156], 13);
@@ -43,7 +44,7 @@ export default function Mapa({ puntos = [], origen = null, radioKm = null, alto 
       limites.push([p.lat, p.lng]);
     });
     if (origen) {
-      const pin = L.marker([origen.lat, origen.lng], { icon: icono('#2f5d8a'), draggable: !!onElegir })
+      const pin = L.marker([origen.lat, origen.lng], { icon: icono('#2f5d8a'), draggable: elegible })
         .addTo(grupo).bindPopup(escapar(origen.titulo || 'Tu ubicación'));
       pin.on('dragend', () => {
         const { lat, lng } = pin.getLatLng();
@@ -60,9 +61,9 @@ export default function Mapa({ puntos = [], origen = null, radioKm = null, alto 
       if (!(m.getZoom() >= 15 && m.getBounds().contains(limites[0]))) m.setView(limites[0], Math.max(m.getZoom(), 16));
     }
     else if (limites.length > 1) mapa.current.fitBounds(limites, { padding: [30, 30], maxZoom: 15 });
-  }, [puntos, origen, radioKm, onElegir == null]);
+  }, [puntos, origen, radioKm, elegible]);
 
-  return <div ref={div} className={`mapa${onElegir ? ' mapa-elegible' : ''}`} style={{ height: alto }} />;
+  return <div ref={div} className={`mapa${elegible ? ' mapa-elegible' : ''}`} style={{ height: alto }} />;
 }
 
 function redondear(n) {

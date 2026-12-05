@@ -137,6 +137,7 @@ public class CitaService {
             }
             case PENDIENTE -> throw ApiException.solicitudInvalida("INVALID_STATE",
                     "Una cita no puede regresar al estado PENDIENTE. Para cambiar la fecha, reprográmala.");
+            default -> throw transicionInvalida(actual, nuevoEstado);
         }
 
         cita.setEstado(nuevoEstado);
