@@ -43,7 +43,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(autenticacion);
                 }
             } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
-                
+                // Token inválido o usuario inexistente: la petición sigue sin autenticar
+                // y Spring Security responde 401 si el endpoint lo requiere.
             }
         }
         filterChain.doFilter(request, response);

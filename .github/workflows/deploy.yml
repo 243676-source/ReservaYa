@@ -1,0 +1,245 @@
+# =====================================================================================
+#  ReservaYa · Pipeline CI/CD
+#  Backend: API REST Spring Boot (Java 21)  -> Railway
+#  Frontend: React + Vite                   -> Vercel
+#  Imagen Docker del backend                -> GitHub Container Registry (ghcr.io)
+#
+#  Ningún dato sensible está escrito aquí: todo se lee de
+#  Settings > Secrets and variables > Actions con ${{ secrets.NOMBRE }} / ${{ vars.NOMBRE }}.
+# =====================================================================================
+name: CI/CD ReservaYa
+
+# -------------------------------------------------------------------------------------
+# 1. DISPARADORES: cuándo se ejecuta el pipeline
+# -------------------------------------------------------------------------------------
+on:
+  push:
+    branches: [master, ci-cd]          # cada push a la rama principal o a la rama de CI/CD
+  pull_request:
+    branches: [master]                 # cada PR que quiera entrar a master (solo CI, sin desplegar)
+  workflow_dispatch:                   # botón "Run workflow" o `gh workflow run deploy.yml`
+
+# Mínimo privilegio: por defecto el GITHUB_TOKEN solo puede LEER el código.
+permissions:
+  contents: read
+
+# Si llegan dos pushes seguidos a la misma rama, se cancela la ejecución vieja.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: '21'
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/reservaya-backend
+
+jobs:
+  # -----------------------------------------------------------------------------------
+  # 2. JOB DE CI · BACKEND: linter + pruebas + empaquetado del JAR
+  # -----------------------------------------------------------------------------------
+  backend:
+    name: CI backend (lint, pruebas, JAR)
+    runs-on: ubuntu-latest             # runner hospedado por GitHub
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 21 (con caché de dependencias Maven)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven                 # reutiliza ~/.m2 entre ejecuciones
+
+      - name: Análisis estático (Checkstyle)
+        run: |
+          chmod +x mvnw
+          ./mvnw -B checkstyle:check
+
+      - name: Pruebas unitarias y de integración de la API (JUnit + MockMvc + H2)
+        run: ./mvnw -B test
+
+      - name: Compilar el artefacto (JAR)
+        run: ./mvnw -B package -DskipTests -Dcheckstyle.skip=true
+
+      - name: Publicar reportes de pruebas
+        if: always()                   # también si fallaron, para poder revisarlos
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-pruebas-backend
+          path: backend/target/surefire-reports/
+          retention-days: 7
+
+      - name: Publicar el JAR como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: reservaya-backend-jar
+          path: backend/target/*.jar
+          retention-days: 7
+
+  # -----------------------------------------------------------------------------------
+  # 3. JOB DE CI · FRONTEND: linter + build, probado en dos versiones de Node (matriz)
+  # -----------------------------------------------------------------------------------
+  frontend:
+    name: CI frontend (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true                  # si una versión falla, se cancelan las demás
+      matrix:
+        node: [20, 22]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Node ${{ matrix.node }} (con caché de npm)
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias exactas del lockfile
+        run: npm ci
+
+      - name: Análisis estático (ESLint)
+        run: npm run lint
+
+      - name: Compilar para producción
+        run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.BACKEND_URL }}
+
+      - name: Publicar el build como artefacto
+        if: matrix.node == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: reservaya-frontend-dist
+          path: frontend/dist/
+          retention-days: 7
+
+  # -----------------------------------------------------------------------------------
+  # 4. JOB DE CI · IMAGEN DOCKER del backend
+  #    En PR solo se construye (prueba que el Dockerfile funciona); en master se publica.
+  # -----------------------------------------------------------------------------------
+  docker:
+    name: Imagen Docker del backend
+    needs: backend                     # solo si el backend pasó lint y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write                  # único job con permiso para publicar en ghcr.io
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Iniciar sesión en GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # token temporal que GitHub crea en cada ejecución
+
+      - name: Etiquetas de la imagen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
+
+      - name: Construir (y publicar en master) la imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha         # caché de capas Docker entre ejecuciones
+          cache-to: type=gha,mode=max
+
+  # -----------------------------------------------------------------------------------
+  # 5. JOB DE CD: despliegue a producción (Railway + Vercel) y verificación
+  # -----------------------------------------------------------------------------------
+  deploy:
+    name: CD · Desplegar a producción
+    needs: [backend, frontend, docker] # solo si TODO el CI salió en verde
+    # Solo en la rama master y nunca desde un pull request.
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.FRONTEND_URL }}
+    concurrency:
+      group: deploy-production         # nunca dos despliegues a la vez
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar que existan los secretos y variables
+        shell: bash
+        env:
+          # Secretos (enmascarados en los logs)
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          # Variables no sensibles
+          RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+        run: |
+          faltan=0
+          for nombre in RAILWAY_TOKEN VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID RAILWAY_SERVICE BACKEND_URL FRONTEND_URL; do
+            if [ -z "${!nombre}" ]; then echo "::error::Falta configurar $nombre en Settings > Secrets and variables > Actions"; faltan=1; fi
+          done
+          exit $faltan
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Desplegar el backend en Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}        # token de proyecto de Railway
+        run: |
+          npm install -g @railway/cli
+          railway up --ci --service "${{ vars.RAILWAY_SERVICE }}"
+
+      - name: Desplegar el frontend en Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npm install -g vercel
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      - name: Verificar que el servicio web responde (smoke test)
+        run: |
+          for i in $(seq 1 30); do
+            api=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.BACKEND_URL }}/v3/api-docs" || true)
+            web=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.FRONTEND_URL }}" || true)
+            echo "Intento $i · API: $api · Frontend: $web"
+            if [ "$api" = "200" ] && [ "$web" = "200" ]; then
+              echo "### Despliegue verificado ✅" >> "$GITHUB_STEP_SUMMARY"
+              echo "- API: ${{ vars.BACKEND_URL }}/swagger-ui/index.html" >> "$GITHUB_STEP_SUMMARY"
+              echo "- Web: ${{ vars.FRONTEND_URL }}" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::El servicio no respondió 200 después del despliegue"
+          exit 1
