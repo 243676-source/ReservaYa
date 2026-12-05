@@ -3,6 +3,7 @@ package com.reservaya.backend.security;
 import com.reservaya.backend.entity.Usuario;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
@@ -48,11 +50,34 @@ public class JwtService {
     }
 
     public Claims leer(String token) {
+        validarFormatoCanonico(token);
         return Jwts.parser()
                 .verifyWith(clave)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+
+    /**
+     * Hallazgo de QA (CP-21): el decodificador Base64URL de la librería ignora los bits sobrantes, así que
+     * un token con un carácter extra al final de la firma se aceptaba. Aquí se exige que cada parte del
+     * token esté en Base64URL canónico (decodificar y volver a codificar debe dar exactamente lo mismo).
+     */
+    private static void validarFormatoCanonico(String token) {
+        String[] partes = token == null ? new String[0] : token.split("\\.", -1);
+        if (partes.length != 3) {
+            throw new MalformedJwtException("El token no tiene tres partes.");
+        }
+        for (String parte : partes) {
+            try {
+                byte[] bytes = Base64.getUrlDecoder().decode(parte);
+                if (!Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).equals(parte)) {
+                    throw new MalformedJwtException("El token no está en Base64URL canónico.");
+                }
+            } catch (IllegalArgumentException e) {
+                throw new MalformedJwtException("El token no está en Base64URL válido.", e);
+            }
+        }
     }
 
     public String extraerCorreo(String token) {

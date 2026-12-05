@@ -63,10 +63,12 @@ public class NegocioService {
 
     @Transactional(readOnly = true)
     public List<NegocioResponse> cercanos(double latitud, double longitud, double radioKm) {
-        if (latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180) {
+        // Hallazgo de QA (CP-13): NaN no cumple ninguna comparación, así que se colaba como coordenada válida.
+        if (!Double.isFinite(latitud) || !Double.isFinite(longitud)
+                || latitud < -90 || latitud > 90 || longitud < -180 || longitud > 180) {
             throw ApiException.solicitudInvalida("INVALID_COORDINATES", "Las coordenadas están fuera de rango.");
         }
-        if (radioKm <= 0 || radioKm > 100) {
+        if (!Double.isFinite(radioKm) || radioKm <= 0 || radioKm > 100) {
             throw ApiException.solicitudInvalida("INVALID_RADIUS", "El radio debe ser mayor a 0 y máximo 100 km.");
         }
 

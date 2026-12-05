@@ -56,4 +56,13 @@ class JwtServiceTest {
     void exigeUnSecretoDeAlMenos32Caracteres() {
         assertThatThrownBy(() -> new JwtService("corto", 15)).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void rechazaUnTokenConUnCaracterExtraEnLaFirma() {
+        // Hallazgo de QA (CP-17): antes este token se aceptaba.
+        JwtService jwt = new JwtService(SECRETO, 15);
+        String token = jwt.generarToken(usuario());
+
+        assertThatThrownBy(() -> jwt.leer(token + "x")).isInstanceOf(JwtException.class);
+    }
 }

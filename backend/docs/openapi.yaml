@@ -7,10 +7,28 @@ servers:
 - url: http://localhost:8080
   description: Generated server url
 tags:
+- name: Ubicaciones
+  description: Geocodificación de direcciones con la API de terceros Nominatim (datos
+    de los colaboradores de OpenStreetMap)
+- name: Códigos OTP
+  description: Verificación de la cuenta con un código enviado al correo
 - name: Usuarios
   description: Registro de cuenta y gestión del perfil del usuario autenticado
+- name: Biometría
+  description: "Inicio de sesión con huella, rostro o PIN del dispositivo (WebAuthn\
+    \ / passkeys). El dato biométrico nunca sale del dispositivo: solo se guarda la\
+    \ clave pública."
+- name: Citas
+  description: "Agendar, consultar, reprogramar y cambiar el estado de las citas"
 - name: Sesiones
   description: Inicio de sesión y emisión del token JWT
+- name: Negocios
+  description: Consulta de negocios (clientes y proveedores) y administración (solo
+    proveedores)
+- name: Servicios
+  description: "Servicios que ofrece cada negocio (nombre, duración y precio)"
+- name: Contraseñas
+  description: Recuperación y restablecimiento de la contraseña
 paths:
   /api/v1/usuarios/perfil:
     get:
@@ -21,8 +39,8 @@ paths:
         \ Bearer."
       operationId: perfil
       responses:
-        "403":
-          description: El rol del usuario no permite la acción
+        "500":
+          description: Error interno del servidor
           content:
             application/problem+json:
               schema:
@@ -33,8 +51,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorEstandar"
-        "500":
-          description: Error interno del servidor
+        "403":
+          description: El rol del usuario no permite la acción
           content:
             application/problem+json:
               schema:
@@ -72,8 +90,8 @@ paths:
               $ref: "#/components/schemas/ActualizarPerfilRequest"
         required: true
       responses:
-        "403":
-          description: El rol del usuario no permite la acción
+        "500":
+          description: Error interno del servidor
           content:
             application/problem+json:
               schema:
@@ -84,8 +102,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorEstandar"
-        "500":
-          description: Error interno del servidor
+        "403":
+          description: El rol del usuario no permite la acción
           content:
             application/problem+json:
               schema:
@@ -118,8 +136,8 @@ paths:
         \ sesión."
       operationId: eliminarCuenta
       responses:
-        "403":
-          description: El rol del usuario no permite la acción
+        "500":
+          description: Error interno del servidor
           content:
             application/problem+json:
               schema:
@@ -130,8 +148,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorEstandar"
-        "500":
-          description: Error interno del servidor
+        "403":
+          description: El rol del usuario no permite la acción
           content:
             application/problem+json:
               schema:
@@ -144,6 +162,328 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorEstandar"
+      security:
+      - bearerAuth: []
+  /api/v1/servicios/{id}:
+    put:
+      tags:
+      - Servicios
+      summary: Actualizar un servicio propio (solo ROLE_ADMIN)
+      operationId: actualizar
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServicioRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiServicioResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Servicios
+      summary: Eliminar un servicio propio (solo ROLE_ADMIN)
+      operationId: eliminar
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "204":
+          description: No Content
+      security:
+      - bearerAuth: []
+  /api/v1/negocios/{id}:
+    get:
+      tags:
+      - Negocios
+      summary: Ver el detalle de un negocio
+      operationId: obtener
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiNegocioResponse"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Negocios
+      summary: Actualizar un negocio propio (solo ROLE_ADMIN)
+      operationId: actualizar_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NegocioRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiNegocioResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Negocios
+      summary: Eliminar un negocio propio (solo ROLE_ADMIN)
+      operationId: eliminar_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "204":
+          description: No Content
+      security:
+      - bearerAuth: []
+  /api/v1/citas/{id}:
+    get:
+      tags:
+      - Citas
+      summary: Ver el detalle de una cita (el cliente o el dueño del negocio)
+      operationId: obtener_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiCitaResponse"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Citas
+      summary: Reprogramar una cita propia (solo ROLE_USER)
+      description: La cita vuelve al estado PENDIENTE.
+      operationId: reprogramar
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReprogramarCitaRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiCitaResponse"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Citas
+      summary: Eliminar una cita propia que no esté confirmada (solo ROLE_USER)
+      operationId: eliminar_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "204":
+          description: No Content
       security:
       - bearerAuth: []
   /api/v1/usuarios:
@@ -161,8 +501,8 @@ paths:
               $ref: "#/components/schemas/RegistroUsuarioRequest"
         required: true
       responses:
-        "403":
-          description: El rol del usuario no permite la acción
+        "500":
+          description: Error interno del servidor
           content:
             application/problem+json:
               schema:
@@ -173,8 +513,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorEstandar"
-        "500":
-          description: Error interno del servidor
+        "403":
+          description: El rol del usuario no permite la acción
           content:
             application/problem+json:
               schema:
@@ -191,23 +531,24 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorEstandar"
-  /api/v1/sesiones:
+  /api/v1/tokens/renovacion:
     post:
       tags:
       - Sesiones
-      summary: Iniciar sesión
-      description: "Valida el correo y la contraseña y devuelve un access token JWT\
-        \ (Bearer) que dura 15 minutos. Endpoint público: no requiere token."
-      operationId: iniciarSesion
+      summary: Renovar el access token con un refresh token
+      description: "El refresh token es de un solo uso: se revoca y se devuelve uno\
+        \ nuevo (rotación). Si se reutiliza un refresh token ya revocado, se cierran\
+        \ todas las sesiones del usuario."
+      operationId: renovar
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/LoginRequest"
+              $ref: "#/components/schemas/RenovarTokenRequest"
         required: true
       responses:
-        "403":
-          description: La cuenta no está activa
+        "500":
+          description: Error interno del servidor
           content:
             application/problem+json:
               schema:
@@ -218,8 +559,48 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiTokenResponse"
+  /api/v1/sesiones:
+    post:
+      tags:
+      - Sesiones
+      summary: Iniciar sesión
+      description: "Valida el correo y la contraseña y devuelve un access token JWT\
+        \ (Bearer) que dura 15 minutos y un refresh token para renovarlo. Endpoint\
+        \ público: no requiere token."
+      operationId: iniciarSesion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
         "500":
           description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: La cuenta no está activa
           content:
             application/problem+json:
               schema:
@@ -242,6 +623,951 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorEstandar"
+  /api/v1/negocios:
+    get:
+      tags:
+      - Negocios
+      summary: "Listar negocios (paginado, la página empieza en 1)"
+      operationId: listar
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseNegocioResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Negocios
+      summary: Crear un negocio (solo ROLE_ADMIN)
+      description: El dueño del negocio es el proveedor autenticado.
+      operationId: crear
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NegocioRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiNegocioResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/negocios/{negocioId}/servicios:
+    get:
+      tags:
+      - Servicios
+      summary: Listar los servicios de un negocio
+      operationId: listar_1
+      parameters:
+      - name: negocioId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiListServicioResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Servicios
+      summary: Crear un servicio en un negocio propio (solo ROLE_ADMIN)
+      operationId: crear_1
+      parameters:
+      - name: negocioId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServicioRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiServicioResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/contrasenas/recuperacion:
+    post:
+      tags:
+      - Contraseñas
+      summary: Solicitar la recuperación de la contraseña
+      description: "Envía un código OTP al correo. Siempre responde lo mismo, exista\
+        \ o no la cuenta."
+      operationId: recuperar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecuperacionPasswordRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "202":
+          description: Accepted
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiMensajeResponse"
+  /api/v1/codigos-otp:
+    post:
+      tags:
+      - Códigos OTP
+      summary: Solicitar (o reenviar) un código OTP
+      description: "Envía un código de 6 dígitos que vence en 10 minutos. Siempre\
+        \ responde lo mismo, exista o no el correo, para no revelar qué cuentas está\
+        n registradas."
+      operationId: solicitar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitarOtpRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "202":
+          description: Accepted
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiMensajeResponse"
+  /api/v1/codigos-otp/verificacion:
+    post:
+      tags:
+      - Códigos OTP
+      summary: Verificar la cuenta con el código OTP
+      description: Activa la cuenta y devuelve los tokens de sesión. Máximo 5 intentos
+        por código.
+      operationId: verificar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerificarOtpRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiTokenResponse"
+  /api/v1/citas:
+    get:
+      tags:
+      - Citas
+      summary: "Listar citas: el cliente ve las suyas, el proveedor las de sus negocios"
+      operationId: listar_2
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseCitaResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Citas
+      summary: Agendar una cita (solo ROLE_USER)
+      description: "Valida que la fecha no sea pasada, que esté dentro del horario\
+        \ del negocio y que no se empalme con otra cita."
+      operationId: crear_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CitaRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiCitaResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/biometria/registro/desafio:
+    post:
+      tags:
+      - Biometría
+      summary: Obtener el desafío para registrar biometría en este dispositivo
+      operationId: desafioRegistro
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiDesafioRegistroBiometricoResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/biometria/registro/confirmacion:
+    post:
+      tags:
+      - Biometría
+      summary: Confirmar el registro biométrico (guarda la clave pública de la credencial)
+      operationId: confirmarRegistro
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmarRegistroBiometricoRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiCredencialBiometricaResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/biometria/autenticacion/validacion:
+    post:
+      tags:
+      - Biometría
+      summary: Validar la firma biométrica e iniciar sesión (público)
+      description: Verifica la firma del dispositivo con la clave pública guardada
+        y devuelve los tokens.
+      operationId: validar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidarBiometriaRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiTokenResponse"
+  /api/v1/biometria/autenticacion/desafio:
+    post:
+      tags:
+      - Biometría
+      summary: Obtener el desafío para iniciar sesión con biometría (público)
+      operationId: desafioAutenticacion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesafioAutenticacionBiometricaRequest"
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiDesafioAutenticacionBiometricaResponse"
+  /api/v1/contrasenas/restablecimiento:
+    patch:
+      tags:
+      - Contraseñas
+      summary: Restablecer la contraseña con el código OTP
+      description: Cambia la contraseña y cierra todas las sesiones abiertas de la
+        cuenta.
+      operationId: restablecer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestablecerPasswordRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiMensajeResponse"
+  /api/v1/citas/{id}/estado:
+    patch:
+      tags:
+      - Citas
+      summary: Confirmar o rechazar (dueño) o cancelar (cliente o dueño) una cita
+      operationId: cambiarEstado
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioEstadoRequest"
+        required: true
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiCitaResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/ubicaciones/sugerencias:
+    get:
+      tags:
+      - Ubicaciones
+      summary: Hasta 5 coincidencias de una dirección (Nominatim) para elegir la correcta
+      operationId: sugerencias
+      parameters:
+      - name: direccion
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiListUbicacionResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/ubicaciones/busqueda:
+    get:
+      tags:
+      - Ubicaciones
+      summary: Convertir una dirección en latitud y longitud (Nominatim)
+      operationId: buscar
+      parameters:
+      - name: direccion
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiUbicacionResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/negocios/{id}/horarios-ocupados:
+    get:
+      tags:
+      - Negocios
+      summary: Horarios ya ocupados de un negocio en una fecha
+      description: Sirve para mostrar al cliente qué horarios no están disponibles.
+        No incluye datos de los clientes.
+      operationId: horariosOcupados
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: fecha
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiListHorarioOcupadoResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/negocios/mis-negocios:
+    get:
+      tags:
+      - Negocios
+      summary: Listar los negocios del proveedor autenticado (solo ROLE_ADMIN)
+      operationId: misNegocios
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseNegocioResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/negocios/cercanos:
+    get:
+      tags:
+      - Negocios
+      summary: Buscar negocios cercanos a unas coordenadas
+      description: "Devuelve los negocios dentro del radio indicado (en km, máximo\
+        \ 100), del más cercano al más lejano."
+      operationId: cercanos
+      parameters:
+      - name: latitud
+        in: query
+        required: true
+        schema:
+          type: number
+          format: double
+      - name: longitud
+        in: query
+        required: true
+        schema:
+          type: number
+          format: double
+      - name: radioKm
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+          default: 5.0
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiListNegocioResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/biometria/credenciales:
+    get:
+      tags:
+      - Biometría
+      summary: Listar los dispositivos con biometría registrada
+      operationId: listar_3
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RespuestaApiListCredencialBiometricaResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sesiones/actual:
+    delete:
+      tags:
+      - Sesiones
+      summary: Cerrar sesión
+      description: Invalida el access token actual y revoca todos los refresh tokens
+        del usuario.
+      operationId: cerrarSesion
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "204":
+          description: Sesión cerrada
+        "401":
+          description: "Token ausente, inválido o vencido"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+      security:
+      - bearerAuth: []
+  /api/v1/biometria/credenciales/{id}:
+    delete:
+      tags:
+      - Biometría
+      summary: Eliminar un dispositivo con biometría registrada
+      operationId: eliminar_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "500":
+          description: Error interno del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "409":
+          description: La operación entra en conflicto con datos existentes
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "403":
+          description: El rol del usuario no permite la acción
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorEstandar"
+        "204":
+          description: No Content
+      security:
+      - bearerAuth: []
 components:
   schemas:
     CampoInvalido:
@@ -304,6 +1630,7 @@ components:
         nombreCompleto:
           maxLength: 100
           minLength: 2
+          pattern: "^\\p{IsLatin}[\\p{IsLatin} .'\\-]*$"
           type: string
           description: Nuevo nombre completo
           example: Mariana López Hernández
@@ -369,6 +1696,258 @@ components:
           format: date-time
           example: 2026-11-20T01:12:08.557916Z
       description: Datos de un usuario. Nunca incluye la contraseña
+    ServicioRequest:
+      required:
+      - duracionMinutos
+      - nombre
+      - precio
+      type: object
+      properties:
+        nombre:
+          maxLength: 100
+          minLength: 0
+          pattern: "^[\\p{IsLatin}0-9][\\p{IsLatin}0-9 .,'&()#\\-]*$"
+          type: string
+          description: Nombre del servicio
+          example: Corte de cabello
+        descripcion:
+          maxLength: 300
+          minLength: 0
+          pattern: "^[^<>]*$"
+          type: string
+          description: Descripción corta
+          example: Corte clásico con máquina y tijera
+        duracionMinutos:
+          maximum: 480
+          minimum: 5
+          type: integer
+          description: Duración en minutos (de 5 a 480)
+          format: int32
+          example: 30
+        precio:
+          maximum: 100000.00
+          exclusiveMaximum: false
+          minimum: 0.01
+          exclusiveMinimum: false
+          type: number
+          description: "Precio en pesos (de 0.01 a 100,000.00)"
+          example: 150.0
+      description: Datos para crear o actualizar un servicio de un negocio
+    RespuestaApiServicioResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/ServicioResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    ServicioResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        negocioId:
+          type: integer
+          description: Id del negocio al que pertenece
+          format: int64
+        nombre:
+          type: string
+        descripcion:
+          type: string
+        duracionMinutos:
+          type: integer
+          description: Duración en minutos
+          format: int32
+        precio:
+          type: number
+      description: Datos de un servicio
+    NegocioRequest:
+      required:
+      - categoria
+      - direccion
+      - nombre
+      type: object
+      properties:
+        nombre:
+          maxLength: 120
+          minLength: 0
+          pattern: "^[\\p{IsLatin}0-9][\\p{IsLatin}0-9 .,'&()#\\-]*$"
+          type: string
+          description: Nombre del negocio
+          example: Barbería El Corte
+        descripcion:
+          maxLength: 500
+          minLength: 0
+          pattern: "^[^<>]*$"
+          type: string
+          description: Descripción corta
+          example: Cortes clásicos y modernos
+        categoria:
+          maxLength: 60
+          minLength: 0
+          pattern: "^\\p{IsLatin}[\\p{IsLatin} \\-]*$"
+          type: string
+          description: Categoría del negocio (solo letras)
+          example: barbería
+        direccion:
+          maxLength: 250
+          minLength: 0
+          pattern: "^[\\p{IsLatin}0-9][\\p{IsLatin}0-9 .,#/\\-]*$"
+          type: string
+          description: Dirección completa
+          example: "Av. Central 123, Tuxtla Gutiérrez, Chiapas"
+        latitud:
+          maximum: 90.0
+          exclusiveMaximum: false
+          minimum: -90.0
+          exclusiveMinimum: false
+          type: number
+          description: "Opcional. Si no se envía, se obtiene con Nominatim a partir\
+            \ de la dirección"
+          format: double
+          example: 16.7528
+        longitud:
+          maximum: 180.0
+          exclusiveMaximum: false
+          minimum: -180.0
+          exclusiveMinimum: false
+          type: number
+          description: Opcional. Debe enviarse junto con la latitud
+          format: double
+          example: -93.1152
+        telefono:
+          pattern: "^[0-9]{10}$"
+          type: string
+          description: "Teléfono de 10 dígitos, sin espacios ni signos"
+          example: "9611234567"
+        horaApertura:
+          type: string
+          description: Hora de apertura (por defecto 09:00)
+          example: 09:00
+        horaCierre:
+          type: string
+          description: Hora de cierre (por defecto 18:00)
+          example: 19:00
+      description: Datos para crear o actualizar un negocio
+    NegocioResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nombre:
+          type: string
+        descripcion:
+          type: string
+        categoria:
+          type: string
+        direccion:
+          type: string
+        latitud:
+          type: number
+          format: double
+        longitud:
+          type: number
+          format: double
+        telefono:
+          type: string
+        horaApertura:
+          type: string
+          example: 09:00:00
+        horaCierre:
+          type: string
+          example: 19:00:00
+        propietarioId:
+          type: integer
+          description: Id del usuario proveedor dueño del negocio
+          format: int64
+        distanciaKm:
+          type: number
+          description: Distancia en km al punto buscado (solo en /negocios/cercanos)
+          format: double
+          example: 1.25
+      description: Datos de un negocio
+    RespuestaApiNegocioResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/NegocioResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    ReprogramarCitaRequest:
+      required:
+      - fechaHoraInicio
+      type: object
+      properties:
+        fechaHoraInicio:
+          type: string
+          description: Nueva fecha y hora de inicio (hora local del negocio)
+          example: 2026-12-02T11:00:00
+      description: Nueva fecha y hora para una cita existente
+    CitaResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        usuarioId:
+          type: integer
+          description: Id del cliente que agendó la cita
+          format: int64
+        clienteNombre:
+          type: string
+          description: Nombre del cliente que agendó la cita
+        servicioId:
+          type: integer
+          format: int64
+        servicioNombre:
+          type: string
+        negocioId:
+          type: integer
+          format: int64
+        negocioNombre:
+          type: string
+        negocioDireccion:
+          type: string
+          description: Dirección del negocio
+        precio:
+          type: number
+          description: Precio del servicio
+        fechaHoraInicio:
+          type: string
+          example: 2026-12-01T10:00:00
+        fechaHoraFin:
+          type: string
+          example: 2026-12-01T10:30:00
+        estado:
+          type: string
+          description: "PENDIENTE, CONFIRMADA, RECHAZADA o CANCELADA"
+          example: PENDIENTE
+        notas:
+          type: string
+      description: Datos de una cita
+    RespuestaApiCitaResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/CitaResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
     RegistroUsuarioRequest:
       required:
       - correoElectronico
@@ -379,23 +1958,25 @@ components:
         nombreCompleto:
           maxLength: 100
           minLength: 2
+          pattern: "^\\p{IsLatin}[\\p{IsLatin} .'\\-]*$"
           type: string
-          description: Nombre completo del usuario
+          description: "Nombre completo (solo letras, espacios, puntos, apóstrofes\
+            \ y guiones)"
           example: Mariana López
         correoElectronico:
           maxLength: 150
           minLength: 0
+          pattern: "^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$"
           type: string
           description: Correo electrónico (único en el sistema)
-          format: email
           example: mariana@ejemplo.com
         password:
           maxLength: 72
           minLength: 12
-          pattern: "^(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).*$"
+          pattern: "^(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9])\\S+$"
           type: string
-          description: "Contraseña: de 12 a 72 caracteres, con al menos una mayúscula,\
-            \ un número y un carácter especial"
+          description: "Contraseña: de 12 a 72 caracteres, con una mayúscula, un nú\
+            mero y un carácter especial, sin espacios"
           format: password
           example: PasswordSegura123!
         rol:
@@ -403,30 +1984,22 @@ components:
           type: string
           description: "Rol de la cuenta. Si no se envía, será cliente"
           example: cliente
-          default: cliente
           enum:
           - cliente
           - proveedor
+          default: cliente
       description: Datos para registrar una cuenta nueva
-    LoginRequest:
+    RenovarTokenRequest:
       required:
-      - correoElectronico
-      - password
+      - refreshToken
       type: object
       properties:
-        correoElectronico:
-          minLength: 1
+        refreshToken:
+          maxLength: 200
+          minLength: 0
           type: string
-          description: Correo con el que se registró el usuario
-          format: email
-          example: mariana@ejemplo.com
-        password:
-          minLength: 1
-          type: string
-          description: Contraseña de la cuenta
-          format: password
-          example: PasswordSegura123!
-      description: Credenciales para iniciar sesión
+          description: Refresh token recibido al iniciar sesión
+      description: Refresh token para obtener un access token nuevo
     RespuestaApiTokenResponse:
       type: object
       properties:
@@ -453,10 +2026,534 @@ components:
           example: Bearer
         expiraEn:
           type: integer
-          description: Segundos que faltan para que el token expire
+          description: Segundos que faltan para que el access token expire
           format: int64
           example: 900
-      description: Token de acceso JWT devuelto al iniciar sesión
+        refreshToken:
+          type: string
+          description: "Token opaco para pedir un access token nuevo en POST /api/v1/tokens/renovacion.\
+            \ Es de un solo uso: cada renovación devuelve uno nuevo."
+          example: u2C1yX0q...
+        rol:
+          type: string
+          description: Rol de la cuenta
+          example: cliente
+          enum:
+          - cliente
+          - proveedor
+      description: "Tokens devueltos al iniciar sesión, verificar la cuenta o renovar\
+        \ el acceso"
+    LoginRequest:
+      required:
+      - correoElectronico
+      - password
+      type: object
+      properties:
+        correoElectronico:
+          minLength: 1
+          type: string
+          description: Correo con el que se registró el usuario
+          format: email
+          example: mariana@ejemplo.com
+        password:
+          minLength: 1
+          type: string
+          description: Contraseña de la cuenta
+          format: password
+          example: PasswordSegura123!
+      description: Credenciales para iniciar sesión
+    RecuperacionPasswordRequest:
+      required:
+      - correoElectronico
+      type: object
+      properties:
+        correoElectronico:
+          maxLength: 150
+          minLength: 0
+          pattern: "^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$"
+          type: string
+          description: Correo de la cuenta
+          example: mariana@ejemplo.com
+      description: Solicitud para recuperar la contraseña
+    MensajeResponse:
+      type: object
+      properties:
+        mensaje:
+          type: string
+          example: "Si el correo está registrado, te enviamos un código."
+      description: Respuesta con un mensaje informativo
+    RespuestaApiMensajeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/MensajeResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    SolicitarOtpRequest:
+      required:
+      - correoElectronico
+      type: object
+      properties:
+        correoElectronico:
+          maxLength: 150
+          minLength: 0
+          pattern: "^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$"
+          type: string
+          description: Correo de la cuenta
+          example: mariana@ejemplo.com
+        proposito:
+          pattern: ^(verificacion|recuperacion)$
+          type: string
+          description: "Para qué se usará el código. Por defecto: verificacion"
+          example: verificacion
+          enum:
+          - verificacion
+          - recuperacion
+      description: Solicitud de un código OTP que se envía al correo
+    VerificarOtpRequest:
+      required:
+      - codigo
+      - correoElectronico
+      type: object
+      properties:
+        correoElectronico:
+          maxLength: 150
+          minLength: 0
+          pattern: "^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$"
+          type: string
+          description: Correo de la cuenta
+          example: mariana@ejemplo.com
+        codigo:
+          minLength: 1
+          pattern: "^[0-9]{6}$"
+          type: string
+          description: Código de 6 dígitos recibido por correo
+          example: "482913"
+      description: Código OTP para verificar la cuenta
+    CitaRequest:
+      required:
+      - fechaHoraInicio
+      - servicioId
+      type: object
+      properties:
+        servicioId:
+          minimum: 0
+          exclusiveMinimum: true
+          type: integer
+          description: Id del servicio que se quiere reservar
+          format: int64
+          example: 1
+        fechaHoraInicio:
+          type: string
+          description: Fecha y hora de inicio (hora local del negocio)
+          example: 2026-12-01T10:00:00
+        notas:
+          maxLength: 300
+          minLength: 0
+          pattern: "^[^<>]*$"
+          type: string
+          description: Notas para el negocio
+          example: Prefiero corte a tijera
+      description: Datos para agendar una cita
+    DesafioRegistroBiometricoResponse:
+      type: object
+      properties:
+        challenge:
+          type: string
+          description: Desafío aleatorio en base64url (expira en 2 minutos)
+        rpId:
+          type: string
+          description: Id del relying party (dominio)
+          example: localhost
+        rpNombre:
+          type: string
+          example: ReservaYa
+        usuarioId:
+          type: string
+          description: Identificador opaco del usuario en base64url
+        nombreUsuario:
+          type: string
+          example: mariana@ejemplo.com
+        nombreVisible:
+          type: string
+          example: Mariana López
+        credencialesExcluidas:
+          type: array
+          description: Credenciales ya registradas (para no duplicarlas)
+          items:
+            type: string
+            description: Credenciales ya registradas (para no duplicarlas)
+        timeoutMs:
+          type: integer
+          format: int64
+          example: 120000
+      description: Datos para navigator.credentials.create() (WebAuthn)
+    RespuestaApiDesafioRegistroBiometricoResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/DesafioRegistroBiometricoResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    ConfirmarRegistroBiometricoRequest:
+      required:
+      - algoritmo
+      - clavePublica
+      - clientDataJSON
+      - credencialId
+      type: object
+      properties:
+        credencialId:
+          maxLength: 512
+          minLength: 0
+          pattern: "^[A-Za-z0-9_\\-]+={0,2}$"
+          type: string
+          description: credential.rawId
+        clientDataJSON:
+          maxLength: 4096
+          minLength: 0
+          pattern: "^[A-Za-z0-9_\\-]+={0,2}$"
+          type: string
+          description: response.clientDataJSON
+        clavePublica:
+          maxLength: 1024
+          minLength: 0
+          pattern: "^[A-Za-z0-9_\\-]+={0,2}$"
+          type: string
+          description: "response.getPublicKey(): clave pública SubjectPublicKeyInfo\
+            \ (DER)"
+        algoritmo:
+          type: integer
+          description: "response.getPublicKeyAlgorithm(): -7 (ES256), -257 (RS256)\
+            \ o -8 (EdDSA)"
+          format: int32
+          example: -7
+        nombreDispositivo:
+          maxLength: 100
+          minLength: 0
+          pattern: "^[^<>]*$"
+          type: string
+          description: Nombre para reconocer el dispositivo
+          example: Laptop de Mariana
+      description: Resultado de navigator.credentials.create(). Todos los binarios
+        en base64url
+    CredencialBiometricaResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nombreDispositivo:
+          type: string
+        creadoEn:
+          type: string
+          format: date-time
+      description: Credencial biométrica registrada (sin la clave pública)
+    RespuestaApiCredencialBiometricaResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/CredencialBiometricaResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    ValidarBiometriaRequest:
+      required:
+      - authenticatorData
+      - clientDataJSON
+      - credencialId
+      - firma
+      type: object
+      properties:
+        credencialId:
+          maxLength: 512
+          minLength: 0
+          pattern: "^[A-Za-z0-9_\\-]+={0,2}$"
+          type: string
+          description: credential.rawId
+        clientDataJSON:
+          maxLength: 4096
+          minLength: 0
+          pattern: "^[A-Za-z0-9_\\-]+={0,2}$"
+          type: string
+          description: response.clientDataJSON
+        authenticatorData:
+          maxLength: 4096
+          minLength: 0
+          pattern: "^[A-Za-z0-9_\\-]+={0,2}$"
+          type: string
+          description: response.authenticatorData
+        firma:
+          maxLength: 1024
+          minLength: 0
+          pattern: "^[A-Za-z0-9_\\-]+={0,2}$"
+          type: string
+          description: response.signature
+      description: Resultado de navigator.credentials.get(). Todos los binarios en
+        base64url
+    DesafioAutenticacionBiometricaRequest:
+      type: object
+      properties:
+        correoElectronico:
+          maxLength: 150
+          minLength: 0
+          pattern: "^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$"
+          type: string
+          description: "Opcional. Si se envía, se limitan las credenciales a las de\
+            \ esa cuenta"
+          example: mariana@ejemplo.com
+      description: Solicitud de desafío para iniciar sesión con biometría
+    DesafioAutenticacionBiometricaResponse:
+      type: object
+      properties:
+        challenge:
+          type: string
+          description: Desafío aleatorio en base64url (expira en 2 minutos)
+        rpId:
+          type: string
+          example: localhost
+        credencialesPermitidas:
+          type: array
+          description: Ids de credenciales permitidas (vacío = cualquiera guardada
+            en el dispositivo)
+          items:
+            type: string
+            description: Ids de credenciales permitidas (vacío = cualquiera guardada
+              en el dispositivo)
+        timeoutMs:
+          type: integer
+          format: int64
+          example: 120000
+      description: Datos para navigator.credentials.get() (WebAuthn)
+    RespuestaApiDesafioAutenticacionBiometricaResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/DesafioAutenticacionBiometricaResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    RestablecerPasswordRequest:
+      required:
+      - codigo
+      - correoElectronico
+      - nuevaPassword
+      type: object
+      properties:
+        correoElectronico:
+          maxLength: 150
+          minLength: 0
+          pattern: "^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$"
+          type: string
+          description: Correo de la cuenta
+          example: mariana@ejemplo.com
+        codigo:
+          minLength: 1
+          pattern: "^[0-9]{6}$"
+          type: string
+          description: Código de 6 dígitos recibido por correo
+          example: "482913"
+        nuevaPassword:
+          maxLength: 72
+          minLength: 12
+          pattern: "^(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9])\\S+$"
+          type: string
+          description: "Nueva contraseña: de 12 a 72 caracteres, con una mayúscula,\
+            \ un número y un carácter especial"
+          format: password
+          example: NuevaPassword123!
+      description: Datos para restablecer la contraseña con el código recibido por
+        correo
+    CambioEstadoRequest:
+      required:
+      - estado
+      type: object
+      properties:
+        estado:
+          type: string
+          description: CONFIRMADA o RECHAZADA (solo el dueño del negocio); CANCELADA
+            (cliente o dueño)
+          example: CONFIRMADA
+          enum:
+          - PENDIENTE
+          - CONFIRMADA
+          - RECHAZADA
+          - CANCELADA
+          - CONFIRMADA
+          - RECHAZADA
+          - CANCELADA
+      description: Nuevo estado de una cita
+    RespuestaApiListUbicacionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          type: array
+          description: Datos que devuelve la operación
+          items:
+            $ref: "#/components/schemas/UbicacionResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    UbicacionResponse:
+      type: object
+      properties:
+        direccionEncontrada:
+          type: string
+          description: Dirección que encontró Nominatim
+        latitud:
+          type: number
+          description: Latitud
+          format: double
+          example: 16.7528
+        longitud:
+          type: number
+          description: Longitud
+          format: double
+          example: -93.1152
+      description: Resultado de geocodificar una dirección con Nominatim (OpenStreetMap)
+    RespuestaApiUbicacionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          $ref: "#/components/schemas/UbicacionResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    PageResponseNegocioResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/NegocioResponse"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    Pagination:
+      type: object
+      properties:
+        totalRecords:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        nextPage:
+          type: string
+    RespuestaApiListServicioResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          type: array
+          description: Datos que devuelve la operación
+          items:
+            $ref: "#/components/schemas/ServicioResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    HorarioOcupadoResponse:
+      type: object
+      properties:
+        inicio:
+          type: string
+          example: 2026-12-01T10:00:00
+        fin:
+          type: string
+          example: 2026-12-01T10:30:00
+      description: Intervalo ocupado en la agenda de un negocio (sin datos del cliente)
+    RespuestaApiListHorarioOcupadoResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          type: array
+          description: Datos que devuelve la operación
+          items:
+            $ref: "#/components/schemas/HorarioOcupadoResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    RespuestaApiListNegocioResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          type: array
+          description: Datos que devuelve la operación
+          items:
+            $ref: "#/components/schemas/NegocioResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
+    PageResponseCitaResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CitaResponse"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    RespuestaApiListCredencialBiometricaResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Indica si la operación fue exitosa
+          example: true
+        data:
+          type: array
+          description: Datos que devuelve la operación
+          items:
+            $ref: "#/components/schemas/CredencialBiometricaResponse"
+        meta:
+          $ref: "#/components/schemas/Meta"
+      description: "Respuesta exitosa estándar de la API: { success, data, meta }"
   securitySchemes:
     bearerAuth:
       type: http

@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -111,5 +112,28 @@ class ApiIntegracionTest {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/negocios").header("Authorization", "Bearer " + accessNuevo))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void losErroresDelFrameworkUsanElFormatoDeLaApi() throws Exception {
+        // Hallazgos de QA (CP-08, CP-09, CP-10, CP-21): antes salían en inglés y sin "code".
+        String access = campo(login(CLIENTE, PASSWORD_DEMO), "accessToken");
+        String bearer = "Bearer " + access;
+
+        mvc.perform(get("/api/v1/negocios/abc").header("Authorization", bearer))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
+        mvc.perform(get("/api/v1/negocios/1/horarios-ocupados").header("Authorization", bearer))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MISSING_PARAMETER"));
+        mvc.perform(get("/api/v1/negocios/cercanos?latitud=NaN&longitud=NaN&radioKm=5").header("Authorization", bearer))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_COORDINATES"));
+        mvc.perform(patch("/api/v1/negocios").header("Authorization", bearer))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+        mvc.perform(get("/api/v1/no-existe").header("Authorization", bearer))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ROUTE_NOT_FOUND"));
     }
 }

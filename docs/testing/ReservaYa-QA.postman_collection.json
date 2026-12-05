@@ -1,0 +1,1324 @@
+{
+  "info": {
+    "name": "ReservaYa · Plan de pruebas QA",
+    "description": "35 casos de prueba (CP-01 a CP-35) de la API REST de ReservaYa, trazables a los endpoints documentados en Swagger (/v3/api-docs). Ejecutar en orden con el entorno 'ReservaYa QA · local'.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Reglas comunes a TODOS los casos.",
+          "pm.test(\"[Global] Tiempo de respuesta < 2000 ms\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+          "const ct = pm.response.headers.get(\"Content-Type\") || \"\";",
+          "if (pm.request.method !== \"OPTIONS\" && pm.response.code !== 204) {",
+          "  pm.test(\"[Global] Content-Type JSON\", () => pm.expect(ct).to.match(/application\\/(problem\\+)?json/));",
+          "}",
+          "if (pm.response.code >= 400 && pm.request.method !== \"OPTIONS\") {",
+          "  pm.test(\"[Global] El error no expone trazas, clases Java ni SQL\", () =>",
+          "    pm.expect(pm.response.text()).to.not.match(/stack|exception|at (org|java)\\.|hibernate|jdbc|password_hash|select .* from/i));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "tokenProveedor",
+      "value": ""
+    },
+    {
+      "key": "tokenCliente",
+      "value": ""
+    },
+    {
+      "key": "refreshCliente",
+      "value": ""
+    },
+    {
+      "key": "negocioId",
+      "value": ""
+    },
+    {
+      "key": "servicioId",
+      "value": ""
+    },
+    {
+      "key": "citaId",
+      "value": ""
+    },
+    {
+      "key": "fechaCita",
+      "value": ""
+    },
+    {
+      "key": "tokenAlterado",
+      "value": ""
+    },
+    {
+      "key": "tokenExtra",
+      "value": ""
+    },
+    {
+      "key": "intentosLogin",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0 · Preparación",
+      "item": [
+        {
+          "name": "SETUP · Login del proveedor demo (prepara token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/sesiones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoElectronico\": \"{{proveedorEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenProveedor\", pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "1 · Funcionales (camino feliz)",
+      "item": [
+        {
+          "name": "CP-01 · Iniciar sesión con credenciales válidas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/sesiones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoElectronico\": \"{{clienteEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Devuelve accessToken, refreshToken y tipo Bearer\", () => {",
+                  "  pm.expect(d.accessToken).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(d.refreshToken).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(d.tokenType).to.eql(\"Bearer\");",
+                  "  pm.expect(d.expiraEn).to.eql(900);",
+                  "});",
+                  "pm.test(\"No devuelve la contraseña ni su hash\", () => pm.expect(pm.response.text()).to.not.match(/password/i));",
+                  "pm.collectionVariables.set(\"tokenCliente\", d.accessToken);",
+                  "pm.collectionVariables.set(\"refreshCliente\", d.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-02 · Crear un negocio (proveedor)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProveedor}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"QA Barbería {{$timestamp}}\",\n  \"descripcion\": \"Negocio creado por la colección de QA\",\n  \"categoria\": \"barbería\",\n  \"direccion\": \"Av. Central 123, Tuxtla Gutiérrez, Chiapas\",\n  \"latitud\": 16.7528,\n  \"longitud\": -93.1152,\n  \"telefono\": \"9611234567\",\n  \"horaApertura\": \"09:00\",\n  \"horaCierre\": \"18:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const n = pm.response.json().data;",
+                  "pm.test(\"El negocio tiene id y los datos enviados\", () => {",
+                  "  pm.expect(n.id).to.be.a(\"number\");",
+                  "  pm.expect(n.categoria).to.eql(\"barbería\");",
+                  "  pm.expect(n.horaApertura).to.match(/^09:00/);",
+                  "});",
+                  "pm.collectionVariables.set(\"negocioId\", n.id);"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-03 · Agregar un servicio al negocio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProveedor}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios/{{negocioId}}/servicios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corte QA\",\n  \"descripcion\": \"Servicio de prueba\",\n  \"duracionMinutos\": 30,\n  \"precio\": 120.0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json().data;",
+                  "pm.test(\"Servicio ligado al negocio con precio y duración\", () => {",
+                  "  pm.expect(s.negocioId).to.eql(Number(pm.collectionVariables.get(\"negocioId\")));",
+                  "  pm.expect(s.duracionMinutos).to.eql(30);",
+                  "  pm.expect(Number(s.precio)).to.eql(120);",
+                  "});",
+                  "pm.collectionVariables.set(\"servicioId\", s.id);"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-04 · Listar negocios con paginación",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios?page=1&limit=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Envelope success/data/pagination\", () => {",
+                  "  pm.expect(j.success).to.eql(true);",
+                  "  pm.expect(j.data).to.be.an(\"array\");",
+                  "  pm.expect(j.data.length).to.be.at.most(5);",
+                  "  pm.expect(j.pagination).to.include.keys(\"page\", \"limit\", \"totalPages\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-05 · Agendar una cita (cliente)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicioId\": {{servicioId}},\n  \"fechaHoraInicio\": \"{{fechaCita}}\",\n  \"notas\": \"Cita creada por QA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Fecha válida: dentro de 7 días a las 10:00 (horario del negocio 09:00-18:00).",
+                  "const f = new Date(Date.now() + 7 * 864e5);",
+                  "const p = (n) => String(n).padStart(2, \"0\");",
+                  "pm.collectionVariables.set(\"fechaCita\", `${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}T10:00:00`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json().data;",
+                  "pm.test(\"La cita nace en estado PENDIENTE\", () => pm.expect(c.estado).to.eql(\"PENDIENTE\"));",
+                  "pm.test(\"Fin = inicio + duración del servicio (30 min)\", () => {",
+                  "  pm.expect(new Date(c.fechaHoraFin) - new Date(c.fechaHoraInicio)).to.eql(30 * 60 * 1000);",
+                  "});",
+                  "pm.collectionVariables.set(\"citaId\", c.id);"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-06 · Confirmar la cita (dueño del negocio)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProveedor}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas/{{citaId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"CONFIRMADA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Estado cambia a CONFIRMADA\", () => pm.expect(pm.response.json().data.estado).to.eql(\"CONFIRMADA\"));"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-07 · Actualizar el precio del servicio (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProveedor}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corte QA\",\n  \"descripcion\": \"Servicio de prueba actualizado\",\n  \"duracionMinutos\": 30,\n  \"precio\": 150.0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El precio quedó en 150\", () => pm.expect(Number(pm.response.json().data.precio)).to.eql(150));"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        }
+      ]
+    },
+    {
+      "name": "2 · Validación de tipos y esquemas",
+      "item": [
+        {
+          "name": "CP-08 · Texto en un parámetro numérico (id = abc)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios/abc"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = INVALID_PARAMETER\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_PARAMETER\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });",
+                  "",
+                  "pm.test(\"No repite el valor recibido en el mensaje\", () => pm.expect(pm.response.json().detail).to.not.include(\"abc\"));"
+                ]
+              }
+            }
+          ],
+          "description": "Validación"
+        },
+        {
+          "name": "CP-09 · Fecha inválida en el cuerpo (mes 13, hora 25)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicioId\": {{servicioId}},\n  \"fechaHoraInicio\": \"2027-13-45T25:00:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = INVALID_REQUEST_BODY\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_REQUEST_BODY\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Validación"
+        },
+        {
+          "name": "CP-10 · Registro con correo mal formado y campos vacíos/null",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"\",\n  \"correoElectronico\": \"correo-sin-arroba\",\n  \"password\": null,\n  \"rol\": \"cliente\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));",
+                  "",
+                  "pm.test(\"Detalla un error por cada campo inválido\", () => {",
+                  "  const e = pm.response.json().errors;",
+                  "  pm.expect(e).to.be.an(\"array\");",
+                  "  pm.expect(e.length).to.be.at.least(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Validación"
+        },
+        {
+          "name": "CP-11 · JSON mal estructurado (cuerpo cortado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"servicioId\": 1, \"fechaHoraInicio\": "
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = INVALID_REQUEST_BODY\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_REQUEST_BODY\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Validación"
+        },
+        {
+          "name": "CP-12 · Parámetro obligatorio faltante (fecha)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios/{{negocioId}}/horarios-ocupados"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = MISSING_PARAMETER\", () => pm.expect(pm.response.json().code).to.eql(\"MISSING_PARAMETER\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Validación"
+        },
+        {
+          "name": "CP-13 · Coordenadas NaN en búsqueda de cercanos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios/cercanos?latitud=NaN&longitud=NaN&radioKm=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = INVALID_COORDINATES\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_COORDINATES\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Validación"
+        }
+      ]
+    },
+    {
+      "name": "3 · Lógica de negocio",
+      "item": [
+        {
+          "name": "CP-14 · Agendar en un horario ya ocupado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicioId\": {{servicioId}},\n  \"fechaHoraInicio\": \"{{fechaCita}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code = TIME_SLOT_TAKEN\", () => pm.expect(pm.response.json().code).to.eql(\"TIME_SLOT_TAKEN\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Lógica de negocio"
+        },
+        {
+          "name": "CP-15 · Agendar una cita en el pasado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicioId\": {{servicioId}},\n  \"fechaHoraInicio\": \"2020-01-10T10:00:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = APPOINTMENT_IN_PAST\", () => pm.expect(pm.response.json().code).to.eql(\"APPOINTMENT_IN_PAST\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Lógica de negocio"
+        },
+        {
+          "name": "CP-16 · Registrar un correo duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Cliente Duplicado\",\n  \"correoElectronico\": \"{{clienteEmail}}\",\n  \"password\": \"OtraClave123!\",\n  \"rol\": \"cliente\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code = USER_ALREADY_EXISTS\", () => pm.expect(pm.response.json().code).to.eql(\"USER_ALREADY_EXISTS\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Lógica de negocio"
+        },
+        {
+          "name": "CP-17 · Consultar un negocio inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"code = BUSINESS_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"BUSINESS_NOT_FOUND\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Lógica de negocio"
+        },
+        {
+          "name": "CP-18 · Eliminar una cita confirmada sin cancelarla",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas/{{citaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code = INVALID_STATE_TRANSITION\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_STATE_TRANSITION\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Lógica de negocio"
+        }
+      ]
+    },
+    {
+      "name": "4 · Seguridad",
+      "item": [
+        {
+          "name": "CP-19 · Endpoint protegido sin token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/negocios"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Seguridad · control de acceso"
+        },
+        {
+          "name": "CP-20 · Token con el payload alterado (rol ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlterado}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cambia el rol del payload por ROLE_ADMIN y conserva la firma original.",
+                  "const [h, p, s] = pm.collectionVariables.get(\"tokenCliente\").split(\".\");",
+                  "const payload = JSON.parse(atob(p.replace(/-/g, \"+\").replace(/_/g, \"/\")));",
+                  "payload.rol = \"ROLE_ADMIN\";",
+                  "const nuevo = btoa(JSON.stringify(payload)).replace(/\\+/g, \"-\").replace(/\\//g, \"_\").replace(/=+$/, \"\");",
+                  "pm.collectionVariables.set(\"tokenAlterado\", `${h}.${nuevo}.${s}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Seguridad · control de acceso"
+        },
+        {
+          "name": "CP-21 · Token con un carácter extra en la firma",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenExtra}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"tokenExtra\", pm.collectionVariables.get(\"tokenCliente\") + \"x\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Seguridad · control de acceso"
+        },
+        {
+          "name": "CP-22 · Rol cliente intenta crear un negocio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Negocio no autorizado\",\n  \"categoria\": \"spa\",\n  \"direccion\": \"Av. Central 1, Tuxtla Gutiérrez\",\n  \"latitud\": 16.75,\n  \"longitud\": -93.11\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"code = FORBIDDEN\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Seguridad · control de acceso"
+        },
+        {
+          "name": "CP-23 · Reutilizar un refresh token ya usado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/tokens/renovacion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshCliente}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Primero se usa el refresh token una vez (rotación); la petición del caso lo reutiliza.",
+                  "pm.sendRequest({",
+                  "  url: pm.environment.get(\"baseUrl\") + \"/api/v1/tokens/renovacion\",",
+                  "  method: \"POST\",",
+                  "  header: { \"Content-Type\": \"application/json\" },",
+                  "  body: { mode: \"raw\", raw: JSON.stringify({ refreshToken: pm.collectionVariables.get(\"refreshCliente\") }) }",
+                  "}, (err, res) => { pm.collectionVariables.set(\"tokenCliente\", res.json().data.accessToken); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Seguridad · control de acceso"
+        },
+        {
+          "name": "CP-24 · Inyección SQL en el login ( ' OR 1=1 -- )",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/sesiones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoElectronico\": \"' OR 1=1 --\",\n  \"password\": \"' OR '1'='1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));",
+                  "",
+                  "pm.test(\"No expone errores de SQL ni nombres de tablas\", () => pm.expect(pm.response.text()).to.not.match(/sql|syntax|usuarios|select|hibernate|jdbc/i));"
+                ]
+              }
+            }
+          ],
+          "description": "Seguridad · inyección"
+        },
+        {
+          "name": "CP-25 · Etiqueta <script> en el nombre del perfil",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/perfil",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"<script>alert('xss')</script>\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code = VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));",
+                  "",
+                  "pm.test(\"La respuesta no refleja el script\", () => pm.expect(pm.response.text()).to.not.include(\"<script>\"));"
+                ]
+              }
+            }
+          ],
+          "description": "Seguridad · inyección"
+        },
+        {
+          "name": "CP-26 · Ruta inexistente: el error no expone detalles internos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/ruta-que-no-existe"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"code = ROUTE_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"ROUTE_NOT_FOUND\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });",
+                  "",
+                  "pm.test(\"Sin trazas, clases Java ni 'static resource'\", () => pm.expect(pm.response.text()).to.not.match(/exception|at org\\.|at java\\.|static resource|trace/i));"
+                ]
+              }
+            }
+          ],
+          "description": "Seguridad · exposición de información"
+        }
+      ]
+    },
+    {
+      "name": "5 · Buenas prácticas REST",
+      "item": [
+        {
+          "name": "CP-27 · Verbo HTTP no permitido (PATCH sobre la colección)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"code = METHOD_NOT_ALLOWED\", () => pm.expect(pm.response.json().code).to.eql(\"METHOD_NOT_ALLOWED\"));",
+                  "",
+                  "pm.test(\"Indica los métodos permitidos en el encabezado Allow\", () => pm.expect(pm.response.headers.get(\"Allow\")).to.include(\"GET\"));"
+                ]
+              }
+            }
+          ],
+          "description": "Buenas prácticas REST"
+        },
+        {
+          "name": "CP-28 · Content-Type distinto de JSON (XML)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/xml"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas",
+            "body": {
+              "mode": "raw",
+              "raw": "<cita><servicioId>1</servicioId></cita>"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 415\", () => pm.response.to.have.status(415));",
+                  "pm.test(\"code = UNSUPPORTED_MEDIA_TYPE\", () => pm.expect(pm.response.json().code).to.eql(\"UNSUPPORTED_MEDIA_TYPE\"));",
+                  "pm.test(\"Error en formato RFC 7807 (type, title, status, detail)\", () => { const j = pm.response.json(); pm.expect(j).to.include.keys(\"type\",\"title\",\"status\",\"detail\"); });"
+                ]
+              }
+            }
+          ],
+          "description": "Buenas prácticas REST"
+        },
+        {
+          "name": "CP-29 · CORS: preflight desde el frontend permitido",
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origenPermitido}}"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Access-Control-Allow-Origin = origen del frontend\", () => pm.expect(pm.response.headers.get(\"Access-Control-Allow-Origin\")).to.eql(pm.environment.get(\"origenPermitido\")));"
+                ]
+              }
+            }
+          ],
+          "description": "Buenas prácticas REST"
+        },
+        {
+          "name": "CP-30 · CORS: preflight desde un origen no permitido",
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://sitio-malicioso.example"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"No devuelve Access-Control-Allow-Origin\", () => pm.expect(pm.response.headers.has(\"Access-Control-Allow-Origin\")).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "description": "Buenas prácticas REST"
+        },
+        {
+          "name": "CP-31 · Límite de peticiones en el login (rate limiting)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/sesiones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoElectronico\": \"{{clienteEmail}}\",\n  \"password\": \"ClaveIncorrecta1!\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Se repite la petición hasta recibir 429 (máximo 8 intentos).",
+                  "const n = Number(pm.collectionVariables.get(\"intentosLogin\") || 0) + 1;",
+                  "pm.collectionVariables.set(\"intentosLogin\", n);",
+                  "if (pm.response.code !== 429 && n < 8) {",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.test(\"Status 429 Too Many Requests\", () => pm.response.to.have.status(429));",
+                  "  pm.test(\"Incluye Retry-After y encabezados RateLimit\", () => {",
+                  "    pm.expect(pm.response.headers.has(\"Retry-After\")).to.eql(true);",
+                  "    pm.expect(pm.response.headers.get(\"RateLimit-Limit\")).to.eql(\"5\");",
+                  "  });",
+                  "  pm.test(\"code = RATE_LIMIT_EXCEEDED\", () => pm.expect(pm.response.json().code).to.eql(\"RATE_LIMIT_EXCEEDED\"));",
+                  "  pm.collectionVariables.set(\"intentosLogin\", 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "description": "Buenas prácticas REST"
+        }
+      ]
+    },
+    {
+      "name": "6 · Limpieza (camino feliz 200/204)",
+      "item": [
+        {
+          "name": "CP-32 · Cancelar la cita (cliente)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas/{{citaId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"CANCELADA\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Estado CANCELADA\", () => pm.expect(pm.response.json().data.estado).to.eql(\"CANCELADA\"));"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-33 · Eliminar la cita cancelada",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/citas/{{citaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Sin cuerpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-34 · Eliminar el servicio",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProveedor}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/servicios/{{servicioId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "CP-35 · Eliminar el negocio",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProveedor}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios/{{negocioId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "description": "Funcional"
+        },
+        {
+          "name": "VERIF · El negocio eliminado ya no existe (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProveedor}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/negocios/{{negocioId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"code = BUSINESS_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"BUSINESS_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "description": ""
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,13 @@ package com.reservaya.backend.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -98,6 +104,42 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "El JSON enviado está mal formado o contiene valores con formato incorrecto.",
                 "INVALID_REQUEST_BODY");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(pd);
+    }
+
+    /**
+     * Hallazgo de QA (CP-08, CP-12, CP-26, CP-27, CP-28): los errores que genera Spring por su cuenta (parámetro con tipo
+     * incorrecto, parámetro faltante, método no permitido, Content-Type no soportado, ruta inexistente)
+     * salían en inglés, sin "code" ni "timestamp", y "No static resource ..." revelaba detalles internos.
+     * Aquí se traducen al mismo formato RFC 7807 que el resto de la API, sin repetir el valor recibido.
+     */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
+                                                             HttpStatusCode statusCode, WebRequest request) {
+        ProblemDetail pd = switch (ex) {
+            case MethodArgumentTypeMismatchException e -> problema(HttpStatus.BAD_REQUEST,
+                    "Parámetro con formato incorrecto",
+                    "El parámetro '" + e.getName() + "' no tiene el formato esperado.", "INVALID_PARAMETER");
+            case TypeMismatchException e -> problema(HttpStatus.BAD_REQUEST, "Parámetro con formato incorrecto",
+                    "Un parámetro no tiene el formato esperado.", "INVALID_PARAMETER");
+            case MissingServletRequestParameterException e -> problema(HttpStatus.BAD_REQUEST,
+                    "Falta un parámetro", "El parámetro '" + e.getParameterName() + "' es obligatorio.",
+                    "MISSING_PARAMETER");
+            case HttpRequestMethodNotSupportedException e -> problema(HttpStatus.METHOD_NOT_ALLOWED,
+                    "Método no permitido", "El método " + e.getMethod() + " no está permitido en esta ruta.",
+                    "METHOD_NOT_ALLOWED");
+            case HttpMediaTypeNotSupportedException e -> problema(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    "Tipo de contenido no soportado", "Envía el cuerpo con Content-Type: application/json.",
+                    "UNSUPPORTED_MEDIA_TYPE");
+            case NoResourceFoundException e -> problema(HttpStatus.NOT_FOUND, "Ruta no encontrada",
+                    "La ruta solicitada no existe.", "ROUTE_NOT_FOUND");
+            default -> {
+                HttpStatus status = HttpStatus.resolve(statusCode.value());
+                HttpStatus efectivo = status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR;
+                yield problema(efectivo, efectivo.getReasonPhrase(), "La solicitud no se pudo procesar.",
+                        "HTTP_" + efectivo.value());
+            }
+        };
+        return super.handleExceptionInternal(ex, pd, headers, statusCode, request);
     }
 
     private ProblemDetail problema(HttpStatus status, String titulo, String detalle, String code) {

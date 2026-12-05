@@ -46,22 +46,25 @@ public class VerificadorDominioCorreo {
             return guardado.valido();
         }
 
-        Boolean valido = consultar(dominio);
-        if (valido == null) {
-            return true; // DNS no disponible: no se cachea y se deja pasar
-        }
+        Boolean consultado = consultar(dominio);
         if (cache.size() > MAX_CACHE) {
             cache.clear();
         }
-        cache.put(dominio, new Resultado(valido, Instant.now().plus(valido ? 24 : 1, ChronoUnit.HOURS)));
-        return valido;
+        if (consultado == null) {
+            // DNS no disponible: se deja pasar. Hallazgo de QA (CP-16): antes no se guardaba en caché y cada
+            // registro con ese dominio volvía a esperar el timeout (~2 s). Ahora se recuerda 10 minutos.
+            cache.put(dominio, new Resultado(true, Instant.now().plus(10, ChronoUnit.MINUTES)));
+            return true;
+        }
+        cache.put(dominio, new Resultado(consultado, Instant.now().plus(consultado ? 24 : 1, ChronoUnit.HOURS)));
+        return consultado;
     }
 
     /** true = acepta correo, false = no existe o no acepta correo, null = no se pudo consultar. */
     private Boolean consultar(String dominio) {
         Hashtable<String, String> env = new Hashtable<>();
         env.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.dns.DnsContextFactory");
-        env.put("com.sun.jndi.dns.timeout.initial", "2000");
+        env.put("com.sun.jndi.dns.timeout.initial", "1000");
         env.put("com.sun.jndi.dns.timeout.retries", "1");
 
         DirContext ctx = null;
