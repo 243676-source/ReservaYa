@@ -32,15 +32,18 @@ public class NegocioService {
     private final UsuarioRepository usuarioRepository;
     private final CitaRepository citaRepository;
     private final UbicacionService ubicacionService;
+    private final SlugNegocioService slugNegocioService;
 
     public NegocioService(NegocioRepository negocioRepository,
                           UsuarioRepository usuarioRepository,
                           CitaRepository citaRepository,
-                          UbicacionService ubicacionService) {
+                          UbicacionService ubicacionService,
+                          SlugNegocioService slugNegocioService) {
         this.negocioRepository = negocioRepository;
         this.usuarioRepository = usuarioRepository;
         this.citaRepository = citaRepository;
         this.ubicacionService = ubicacionService;
+        this.slugNegocioService = slugNegocioService;
     }
 
     @Transactional(readOnly = true)
@@ -59,6 +62,14 @@ public class NegocioService {
     @Transactional(readOnly = true)
     public NegocioResponse obtener(Long id) {
         return NegocioResponse.de(buscarNegocio(id));
+    }
+
+    /** Página pública del negocio (sin iniciar sesión), a la que lleva el link o QR que comparte el dueño. */
+    @Transactional(readOnly = true)
+    public NegocioResponse obtenerPorSlug(String slug) {
+        return negocioRepository.findBySlug(slug)
+                .map(NegocioResponse::de)
+                .orElseThrow(() -> ApiException.noEncontrado("BUSINESS_NOT_FOUND", "El negocio no existe."));
     }
 
     @Transactional(readOnly = true)
@@ -88,6 +99,7 @@ public class NegocioService {
         Negocio negocio = new Negocio();
         negocio.setPropietario(buscarUsuario(correo));
         aplicarDatos(negocio, req);
+        negocio.setSlug(slugNegocioService.slugDisponible(negocio.getNombre()));
         return NegocioResponse.de(negocioRepository.save(negocio));
     }
 

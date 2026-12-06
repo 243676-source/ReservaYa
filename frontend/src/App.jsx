@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
+import { destinoSeguro } from './api.js';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import Cargando from './components/Cargando.jsx';
@@ -25,8 +26,9 @@ function Privada({ children, soloProveedor = false }) {
 
 function SoloInvitado({ children }) {
   const { autenticado, cargando } = useAuth();
+  const volver = useSearchParams()[0].get('volver');
   if (cargando) return <Cargando />;
-  return autenticado ? <Navigate to="/negocios" replace /> : children;
+  return autenticado ? <Navigate to={destinoSeguro(volver)} replace /> : children;
 }
 
 export default function App() {
@@ -41,6 +43,8 @@ export default function App() {
 
         <Route path="/negocios" element={<Privada><Negocios /></Privada>} />
         <Route path="/negocios/:id" element={<Privada><NegocioDetalle /></Privada>} />
+        {/* Link público del negocio (el que el dueño comparte o imprime como QR): no pide iniciar sesión. */}
+        <Route path="/b/:slug" element={<NegocioDetalle />} />
         <Route path="/citas" element={<Privada><Citas /></Privada>} />
         <Route path="/perfil" element={<Privada><Perfil /></Privada>} />
 

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { post } from '../api.js';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { conVolver, post } from '../api.js';
 import Alerta from '../components/Alerta.jsx';
 
 export default function Registro() {
   const navigate = useNavigate();
+  const volver = useSearchParams()[0].get('volver');
   const [form, setForm] = useState({ nombreCompleto: '', correoElectronico: '', password: '', rol: 'cliente' });
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -17,7 +18,7 @@ export default function Registro() {
     setEnviando(true);
     try {
       await post('/api/v1/usuarios', form, { auth: false });
-      navigate(`/verificar?correo=${encodeURIComponent(form.correoElectronico.trim().toLowerCase())}&nuevo=1`);
+      navigate(conVolver(`/verificar?correo=${encodeURIComponent(form.correoElectronico.trim().toLowerCase())}&nuevo=1`, volver));
     } catch (err) {
       setError(err);
     } finally {
@@ -61,7 +62,7 @@ export default function Registro() {
           {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>
       </form>
-      <div className="enlaces-form"><span>¿Ya tienes cuenta?</span><Link to="/login">Inicia sesión</Link></div>
+      <div className="enlaces-form"><span>¿Ya tienes cuenta?</span><Link to={conVolver('/login', volver)}>Inicia sesión</Link></div>
     </div>
   );
 }

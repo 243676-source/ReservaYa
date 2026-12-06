@@ -108,6 +108,20 @@ export const put = async (ruta, body) => (await api(ruta, { method: 'PUT', body 
 export const patch = async (ruta, body, opciones) => (await api(ruta, { ...opciones, method: 'PATCH', body }))?.data;
 export const del = (ruta) => api(ruta, { method: 'DELETE' });
 
+/**
+ * Destino al que se regresa después de iniciar sesión (?volver=/b/mi-negocio). Solo se aceptan rutas internas
+ * simples: así un link manipulado (?volver=https://sitio-falso.com o //sitio-falso.com) no puede usarse
+ * para mandar al usuario a otra página después de escribir su contraseña (open redirect).
+ */
+export const destinoSeguro = (volver) => (
+  typeof volver === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(volver) && !volver.startsWith('//') ? volver : '/negocios'
+);
+
+/** Agrega ?volver=... a una ruta solo si hay un destino válido. */
+export const conVolver = (ruta, volver) => (
+  volver && destinoSeguro(volver) === volver ? `${ruta}${ruta.includes('?') ? '&' : '?'}volver=${encodeURIComponent(volver)}` : ruta
+);
+
 // Utilidades de fechas: el backend usa LocalDateTime sin zona ("2026-12-05T10:00:00").
 export const pad = (n) => String(n).padStart(2, '0');
 export const hoyISO = () => {

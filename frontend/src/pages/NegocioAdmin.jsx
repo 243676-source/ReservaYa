@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { del, dinero, get, post, put } from '../api.js';
 import Alerta from '../components/Alerta.jsx';
 import Cargando from '../components/Cargando.jsx';
+import EnlaceNegocio from '../components/EnlaceNegocio.jsx';
 import Mapa from '../components/Mapa.jsx';
 
 const SERVICIO_VACIO = { nombre: '', descripcion: '', duracionMinutos: 30, precio: '' };
@@ -92,7 +93,9 @@ export default function NegocioAdmin() {
           </header>
           <div className="acciones">
             <Link to={`/mis-negocios/${id}/editar`} className="btn btn-secundario btn-chico">Editar datos</Link>
-            <Link to={`/negocios/${id}`} className="btn btn-fantasma btn-chico">Ver como cliente</Link>
+            {negocio.slug
+              ? <a href={`/b/${negocio.slug}`} target="_blank" rel="noopener noreferrer" className="btn btn-fantasma btn-chico">Ver como cliente ↗</a>
+              : <Link to={`/negocios/${id}`} className="btn btn-fantasma btn-chico">Ver como cliente</Link>}
             <Link to="/citas" className="btn btn-fantasma btn-chico">Ver citas</Link>
             <button className="btn btn-fantasma btn-chico peligro" onClick={borrarNegocio}>Eliminar negocio</button>
           </div>
@@ -150,7 +153,10 @@ export default function NegocioAdmin() {
             </ul>
           </section>
         </div>
-        <aside><Mapa puntos={puntos} alto={260} /></aside>
+        <aside className="pila">
+          {negocio.slug && <EnlaceNegocio negocio={negocio} />}
+          <Mapa puntos={puntos} alto={260} />
+        </aside>
       </div>
     </div>
   );

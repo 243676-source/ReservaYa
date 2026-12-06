@@ -1,12 +1,15 @@
 package com.reservaya.backend.controller;
 
+import com.reservaya.backend.dto.NegocioPublicoResponse;
 import com.reservaya.backend.dto.NegocioRequest;
 import com.reservaya.backend.dto.NegocioResponse;
 import com.reservaya.backend.dto.PageResponse;
 import com.reservaya.backend.dto.RespuestaApi;
 import com.reservaya.backend.service.NegocioService;
+import com.reservaya.backend.service.ServicioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -37,10 +40,12 @@ public class NegocioController {
 
     private final NegocioService negocioService;
     private final CitaService citaService;
+    private final ServicioService servicioService;
 
-    public NegocioController(NegocioService negocioService, CitaService citaService) {
+    public NegocioController(NegocioService negocioService, CitaService citaService, ServicioService servicioService) {
         this.negocioService = negocioService;
         this.citaService = citaService;
+        this.servicioService = servicioService;
     }
 
     @GetMapping
@@ -71,6 +76,16 @@ public class NegocioController {
                                                         @RequestParam double longitud,
                                                         @RequestParam(defaultValue = "5") double radioKm) {
         return RespuestaApi.ok(negocioService.cercanos(latitud, longitud, radioKm));
+    }
+
+    @GetMapping("/publicos/{slug}")
+    @SecurityRequirements // público: no requiere token
+    @Operation(summary = "Página pública de un negocio (sin iniciar sesión)",
+            description = "Es la información que se muestra al abrir el link o QR que comparte el dueño (/b/{slug}): "
+                    + "datos del negocio y sus servicios. Para agendar, el cliente debe iniciar sesión.")
+    public RespuestaApi<NegocioPublicoResponse> publico(@PathVariable String slug) {
+        NegocioResponse negocio = negocioService.obtenerPorSlug(slug);
+        return RespuestaApi.ok(new NegocioPublicoResponse(negocio, servicioService.listarPorNegocio(negocio.id())));
     }
 
     @GetMapping("/{id}")

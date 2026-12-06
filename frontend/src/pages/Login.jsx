@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { post } from '../api.js';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { conVolver, destinoSeguro, post } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { biometriaDisponible, iniciarSesionBiometrica } from '../webauthn.js';
 import Alerta from '../components/Alerta.jsx';
@@ -8,6 +8,7 @@ import Alerta from '../components/Alerta.jsx';
 export default function Login() {
   const { entrar } = useAuth();
   const navigate = useNavigate();
+  const volver = useSearchParams()[0].get('volver');
   const [form, setForm] = useState({ correoElectronico: '', password: '' });
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -20,10 +21,10 @@ export default function Login() {
     setEnviando(true);
     try {
       entrar(await post('/api/v1/sesiones', form, { auth: false }));
-      navigate('/negocios');
+      navigate(destinoSeguro(volver));
     } catch (err) {
       if (err.code === 'ACCOUNT_NOT_VERIFIED') {
-        navigate(`/verificar?correo=${encodeURIComponent(form.correoElectronico)}`);
+        navigate(conVolver(`/verificar?correo=${encodeURIComponent(form.correoElectronico)}`, volver));
         return;
       }
       setError(err);
@@ -37,7 +38,7 @@ export default function Login() {
     setEnviando(true);
     try {
       entrar(await iniciarSesionBiometrica(form.correoElectronico.trim()));
-      navigate('/negocios');
+      navigate(destinoSeguro(volver));
     } catch (err) {
       setError(err.name === 'NotAllowedError'
         ? new Error('Se canceló la verificación o no hay una huella/passkey registrada para esta cuenta en este dispositivo.')
@@ -50,6 +51,7 @@ export default function Login() {
   return (
     <div className="tarjeta tarjeta-form">
       <h1>Iniciar sesión</h1>
+      {volver && <p className="tenue">Inicia sesión para terminar de agendar tu cita.</p>}
       <form onSubmit={enviar} className="form">
         <label className="campo">
           <span>Correo electrónico</span>
@@ -77,7 +79,7 @@ export default function Login() {
       )}
       <div className="enlaces-form">
         <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
-        <Link to="/registro">Crear cuenta</Link>
+        <Link to={conVolver('/registro', volver)}>Crear cuenta</Link>
       </div>
     </div>
   );

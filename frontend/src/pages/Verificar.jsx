@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { post } from '../api.js';
+import { destinoSeguro, post } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Alerta from '../components/Alerta.jsx';
 
@@ -22,7 +22,7 @@ export default function Verificar() {
     setEnviando(true);
     try {
       entrar(await post('/api/v1/codigos-otp/verificacion', { correoElectronico: correo, codigo }, { auth: false }));
-      navigate('/negocios');
+      navigate(destinoSeguro(params.get('volver')));
     } catch (err) {
       setError(err);
     } finally {

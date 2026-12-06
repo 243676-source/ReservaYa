@@ -228,3 +228,8 @@ button.servicio:disabled { cursor: default; }
 .sugerencia.activa { border-color: #2f5d8a; background: #e8f0f8; font-weight: 600; }
 .mapa-elegible { cursor: crosshair; }
 .mapa-elegible .leaflet-interactive, .mapa-elegible .leaflet-marker-icon { cursor: pointer; }
+
+/* Link público y QR del negocio */
+.enlace-url { display: flex; gap: 8px; align-items: center; }
+.enlace-url input { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.85rem; color: var(--tinta-2); background: var(--papel); }
+.enlace-qr { align-self: center; width: 200px; height: 200px; border: 1px solid var(--borde); border-radius: var(--radio); padding: 6px; background: #fff; image-rendering: pixelated; }

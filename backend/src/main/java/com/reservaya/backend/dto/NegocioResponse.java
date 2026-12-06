@@ -10,6 +10,8 @@ import java.time.LocalTime;
 public record NegocioResponse(
         Long id,
         String nombre,
+        @Schema(description = "Identificador del link público del negocio: /b/{slug}", example = "barberia-la-marimba")
+        String slug,
         String descripcion,
         String categoria,
         String direccion,
@@ -32,6 +34,7 @@ public record NegocioResponse(
         return new NegocioResponse(
                 n.getId(),
                 n.getNombre(),
+                n.getSlug(),
                 n.getDescripcion(),
                 n.getCategoria(),
                 n.getDireccion(),

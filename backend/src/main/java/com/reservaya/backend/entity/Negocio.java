@@ -29,6 +29,10 @@ public class Negocio {
     @Column(nullable = false, length = 120)
     private String nombre;
 
+    /** Identificador legible y permanente para el link público del negocio (/b/{slug}). */
+    @Column(unique = true, length = 90)
+    private String slug;
+
     @Column(length = 500)
     private String descripcion;
 
@@ -73,6 +77,8 @@ public class Negocio {
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+    public String getSlug() { return slug; }
+    public void setSlug(String slug) { this.slug = slug; }
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
     public String getCategoria() { return categoria; }

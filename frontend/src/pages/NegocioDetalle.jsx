@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { dinero, fechaLarga, get, hora, post } from '../api.js';
+import { conVolver, dinero, fechaLarga, get, hora, post } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Alerta from '../components/Alerta.jsx';
 import Cargando from '../components/Cargando.jsx';
+import EnlaceNegocio from '../components/EnlaceNegocio.jsx';
 import Mapa from '../components/Mapa.jsx';
 import SelectorHorario from '../components/SelectorHorario.jsx';
 
+/**
+ * Detalle de un negocio. Se usa en dos rutas:
+ *  - /negocios/:id  dentro de la app (usuario con sesión);
+ *  - /b/:slug       link público que comparte el dueño: se ve sin cuenta y, para agendar, pide iniciar
+ *                   sesión o registrarse y luego regresa aquí mismo.
+ */
 export default function NegocioDetalle() {
-  const { id } = useParams();
-  const { esProveedor, usuario } = useAuth();
+  const { id, slug } = useParams();
+  const { autenticado, cargando, esProveedor, usuario } = useAuth();
   const navigate = useNavigate();
   const [negocio, setNegocio] = useState(null);
   const [servicios, setServicios] = useState([]);
@@ -21,25 +28,46 @@ export default function NegocioDetalle() {
   const [reservando, setReservando] = useState(false);
 
   useEffect(() => {
-    Promise.all([get(`/api/v1/negocios/${id}`), get(`/api/v1/negocios/${id}/servicios`)])
-      .then(([n, s]) => { setNegocio(n); setServicios(s); })
-      .catch(setError);
-  }, [id]);
+    const carga = slug
+      ? get(`/api/v1/negocios/publicos/${encodeURIComponent(slug)}`, { auth: false }).then((d) => [d.negocio, d.servicios])
+      : Promise.all([get(`/api/v1/negocios/${id}`), get(`/api/v1/negocios/${id}/servicios`)]);
+    carga.then(([n, s]) => {
+      setNegocio(n);
+      setServicios(s);
+      // Si el visitante eligió un servicio antes de iniciar sesión, se conserva al regresar.
+      const pendiente = slug && sessionStorage.getItem(`reservaya.servicio.${slug}`);
+      if (pendiente) setServicio(s.find((x) => String(x.id) === pendiente) || null);
+    }).catch(setError);
+  }, [id, slug]);
+
+  // Título de la pestaña con el nombre del negocio ("Barbería La Marimba | ReservaYa").
+  useEffect(() => {
+    if (!negocio) return undefined;
+    const anterior = document.title;
+    document.title = `${negocio.nombre} | ReservaYa`;
+    return () => { document.title = anterior; };
+  }, [negocio]);
 
   const puntos = useMemo(() => negocio
     ? [{ id: negocio.id, lat: negocio.latitud, lng: negocio.longitud, titulo: negocio.nombre, subtitulo: negocio.direccion }]
     : [], [negocio]);
 
-  if (error) return <Alerta error={error} />;
-  if (!negocio) return <Cargando />;
+  if (error) {
+    return error.code === 'BUSINESS_NOT_FOUND' && slug
+      ? <div className="tarjeta pila"><h1>Este negocio no existe</h1><p className="tenue">Revisa el link o búscalo en <Link to="/negocios">ReservaYa</Link>.</p></div>
+      : <Alerta error={error} />;
+  }
+  if (!negocio || cargando) return <Cargando />;
 
-  const esMio = esProveedor && negocio.propietarioId === usuario.id;
+  const esMio = esProveedor && negocio.propietarioId === usuario?.id;
+  const aquiMismo = `/b/${negocio.slug}`;
 
   const reservar = async () => {
     setErrorReserva(null);
     setReservando(true);
     try {
       await post('/api/v1/citas', { servicioId: servicio.id, fechaHoraInicio: inicio, notas: notas.trim() || null });
+      if (slug) sessionStorage.removeItem(`reservaya.servicio.${slug}`);
       navigate('/citas?nueva=1');
     } catch (err) {
       setErrorReserva(err);
@@ -51,7 +79,7 @@ export default function NegocioDetalle() {
 
   return (
     <div className="pila">
-      <Link to="/negocios" className="volver">← Negocios</Link>
+      {autenticado && <Link to="/negocios" className="volver">← Negocios</Link>}
       <div className="detalle">
         <div className="pila">
           <header>
@@ -69,11 +97,15 @@ export default function NegocioDetalle() {
           <section>
             <h2>Servicios</h2>
             {servicios.length === 0 && <p className="vacio">Este negocio todavía no publica servicios.</p>}
+            {servicios.length > 0 && !esProveedor && !servicio && <p className="tenue chico">Elige un servicio para agendar tu cita.</p>}
             <div className="lista-servicios">
               {servicios.map((s) => (
                 <button key={s.id} type="button" disabled={esProveedor}
                   className={`servicio ${servicio?.id === s.id ? 'activo' : ''}`}
-                  onClick={() => { setServicio(s); setInicio(null); setErrorReserva(null); }}>
+                  onClick={() => {
+                    setServicio(s); setInicio(null); setErrorReserva(null);
+                    if (slug) sessionStorage.setItem(`reservaya.servicio.${slug}`, String(s.id));
+                  }}>
                   <div>
                     <strong>{s.nombre}</strong>
                     {s.descripcion && <span className="tenue chico">{s.descripcion}</span>}
@@ -93,7 +125,19 @@ export default function NegocioDetalle() {
 
         <aside className="pila">
           <Mapa puntos={puntos} alto={240} />
-          {servicio && (
+          {esMio && !slug && negocio.slug && <EnlaceNegocio negocio={negocio} />}
+          {servicio && !autenticado && (
+            <section className="tarjeta pila">
+              <h2>Agendar: {servicio.nombre}</h2>
+              <p className="tenue">
+                {servicio.duracionMinutos} min · {dinero(servicio.precio)}. Para elegir tu horario inicia sesión o crea
+                tu cuenta gratis; al terminar regresas aquí para confirmar.
+              </p>
+              <Link to={conVolver('/login', aquiMismo)} className="btn btn-primario btn-bloque">Iniciar sesión y agendar</Link>
+              <Link to={conVolver('/registro', aquiMismo)} className="btn btn-secundario btn-bloque">Crear cuenta</Link>
+            </section>
+          )}
+          {servicio && autenticado && (
             <section className="tarjeta pila">
               <h2>Agendar: {servicio.nombre}</h2>
               <SelectorHorario negocio={negocio} duracion={servicio.duracionMinutos} valor={inicio} onCambio={setInicio} />

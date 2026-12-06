@@ -60,6 +60,8 @@ public class SecurityConfig {
                                 "/api/v1/biometria/autenticacion/desafio",
                                 "/api/v1/biometria/autenticacion/validacion").permitAll()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/contrasenas/restablecimiento").permitAll()
+                        // Link público del negocio: cualquiera puede ver sus datos y servicios; agendar sí pide sesión.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/negocios/publicos/*").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),
                         UsernamePasswordAuthenticationFilter.class)

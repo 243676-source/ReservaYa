@@ -64,6 +64,24 @@ class ApiIntegracionTest {
     }
 
     @Test
+    void elLinkPublicoDelNegocioSeVeSinIniciarSesion() throws Exception {
+        // "Barbería La Marimba" la crea DatosDemo; al arrancar recibe su slug.
+        mvc.perform(get("/api/v1/negocios/publicos/barberia-la-marimba"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.negocio.nombre").value("Barbería La Marimba"))
+                .andExpect(jsonPath("$.data.negocio.slug").value("barberia-la-marimba"))
+                .andExpect(jsonPath("$.data.servicios").isArray());
+
+        mvc.perform(get("/api/v1/negocios/publicos/no-existe-este-negocio"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("BUSINESS_NOT_FOUND"));
+
+        // Solo la página pública es abierta: el resto de los datos del negocio sigue pidiendo token.
+        mvc.perform(get("/api/v1/negocios/1/horarios-ocupados").param("fecha", "2030-01-10"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void elRegistroValidaLosDatos() throws Exception {
         mvc.perform(post("/api/v1/usuarios")
                         .contentType(MediaType.APPLICATION_JSON)
