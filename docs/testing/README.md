@@ -43,17 +43,17 @@ código real de la corrida final. Cada ID enlaza a su evidencia.
 
 | ID | Caso | Endpoint · operationId | Entrada | Esperado | Obtenido | Estado |
 |---|---|---|---|---|---|---|
-| [CP-01](evidencias/CP-01.png) | Iniciar sesión con credenciales válidas | `POST /sesiones` · iniciarSesion | Correo y contraseña del cliente demo | 200; `accessToken`, `refreshToken`, tipo `Bearer`; sin contraseña ni hash | 200 | ✅ Pasa |
-| [CP-02](evidencias/CP-02.png) | Crear un negocio (proveedor) | `POST /negocios` · crear | Nombre, categoría, dirección, coordenadas | 201 con `id` y los datos enviados | 201 | ✅ Pasa |
-| [CP-03](evidencias/CP-03.png) | Agregar un servicio al negocio | `POST /negocios/{negocioId}/servicios` · crear_1 | Nombre, duración 30 min, precio 120 | 201, servicio ligado al negocio | 201 | ✅ Pasa |
-| [CP-04](evidencias/CP-04.png) | Listar negocios con paginación | `GET /negocios?page=1&limit=5` · listar | Token de cliente | 200 con envelope `success` / `data` / `pagination` | 200 | ✅ Pasa |
-| [CP-05](evidencias/CP-05.png) | Agendar una cita (cliente) | `POST /citas` · crear_2 | `servicioId`, fecha a 7 días 10:00 | 201, estado `PENDIENTE`, fin = inicio + 30 min | 201 | ✅ Pasa |
-| [CP-06](evidencias/CP-06.png) | Confirmar la cita (dueño del negocio) | `PATCH /citas/{id}/estado` · cambiarEstado | `{"estado":"CONFIRMADA"}` | 200, estado `CONFIRMADA` | 200 | ✅ Pasa |
-| [CP-07](evidencias/CP-07.png) | Actualizar el precio del servicio | `PUT /servicios/{id}` · actualizar | Servicio completo con precio 150 | 200, precio = 150 | 200 | ✅ Pasa |
-| [CP-32](evidencias/CP-32.png) | Cancelar la cita (cliente) | `PATCH /citas/{id}/estado` · cambiarEstado | `{"estado":"CANCELADA"}` | 200, estado `CANCELADA` | 200 | ✅ Pasa |
-| [CP-33](evidencias/CP-33.png) | Eliminar la cita cancelada | `DELETE /citas/{id}` · eliminar_2 | — | 204 sin cuerpo | 204 | ✅ Pasa |
-| [CP-34](evidencias/CP-34.png) | Eliminar el servicio | `DELETE /servicios/{id}` · eliminar | — | 204 | 204 | ✅ Pasa |
-| [CP-35](evidencias/CP-35.png) | Eliminar el negocio | `DELETE /negocios/{id}` · eliminar_1 | — | 204; un GET posterior responde 404 `BUSINESS_NOT_FOUND` | 204 / 404 | ✅ Pasa |
+| [CP-01](evidencias/CP-01.png) | Iniciar sesión con credenciales válidas | `POST /sesiones` · iniciarSesion | Correo y contraseña del cliente demo | 200; `accessToken`, `refreshToken`, tipo `Bearer`; sin contraseña ni hash | 200 |  Pasa |
+| [CP-02](evidencias/CP-02.png) | Crear un negocio (proveedor) | `POST /negocios` · crear | Nombre, categoría, dirección, coordenadas | 201 con `id` y los datos enviados | 201 |  Pasa |
+| [CP-03](evidencias/CP-03.png) | Agregar un servicio al negocio | `POST /negocios/{negocioId}/servicios` · crear_1 | Nombre, duración 30 min, precio 120 | 201, servicio ligado al negocio | 201 |  Pasa |
+| [CP-04](evidencias/CP-04.png) | Listar negocios con paginación | `GET /negocios?page=1&limit=5` · listar | Token de cliente | 200 con envelope `success` / `data` / `pagination` | 200 |  Pasa |
+| [CP-05](evidencias/CP-05.png) | Agendar una cita (cliente) | `POST /citas` · crear_2 | `servicioId`, fecha a 7 días 10:00 | 201, estado `PENDIENTE`, fin = inicio + 30 min | 201 |  Pasa |
+| [CP-06](evidencias/CP-06.png) | Confirmar la cita (dueño del negocio) | `PATCH /citas/{id}/estado` · cambiarEstado | `{"estado":"CONFIRMADA"}` | 200, estado `CONFIRMADA` | 200 |  Pasa |
+| [CP-07](evidencias/CP-07.png) | Actualizar el precio del servicio | `PUT /servicios/{id}` · actualizar | Servicio completo con precio 150 | 200, precio = 150 | 200 |  Pasa |
+| [CP-32](evidencias/CP-32.png) | Cancelar la cita (cliente) | `PATCH /citas/{id}/estado` · cambiarEstado | `{"estado":"CANCELADA"}` | 200, estado `CANCELADA` | 200 |  Pasa |
+| [CP-33](evidencias/CP-33.png) | Eliminar la cita cancelada | `DELETE /citas/{id}` · eliminar_2 | — | 204 sin cuerpo | 204 |  Pasa |
+| [CP-34](evidencias/CP-34.png) | Eliminar el servicio | `DELETE /servicios/{id}` · eliminar | — | 204 | 204 |  Pasa |
+| [CP-35](evidencias/CP-35.png) | Eliminar el negocio | `DELETE /negocios/{id}` · eliminar_1 | — | 204; un GET posterior responde 404 `BUSINESS_NOT_FOUND` | 204 / 404 |  Pasa |
 
 > CP-32 a CP-35 se ejecutan al final (carpeta "6 · Limpieza") para dejar la base de datos como estaba.
 
@@ -61,45 +61,45 @@ código real de la corrida final. Cada ID enlaza a su evidencia.
 
 | ID | Caso | Endpoint · operationId | Entrada | Esperado | Obtenido | Estado |
 |---|---|---|---|---|---|---|
-| [CP-08](evidencias/CP-08.png) | Texto en un parámetro numérico | `GET /negocios/abc` · obtener | `id = "abc"` | 400 `INVALID_PARAMETER` en RFC 7807, sin repetir el valor | 400 | ✅ Pasa · 🐞 [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
-| [CP-09](evidencias/CP-09.png) | Fecha inválida en el cuerpo | `POST /citas` · crear_2 | `"2027-13-45T25:00:00"` | 400 `INVALID_REQUEST_BODY` | 400 | ✅ Pasa |
-| [CP-10](evidencias/CP-10.png) | Registro con correo mal formado y campos vacíos / null | `POST /usuarios` · registrar | Nombre `""`, correo sin `@`, password `null` | 400 `VALIDATION_ERROR` con un error por campo | 400 | ✅ Pasa |
-| [CP-11](evidencias/CP-11.png) | JSON mal estructurado (cuerpo cortado) | `POST /citas` · crear_2 | `{ "servicioId": 1, "fechaHoraInicio":` | 400 `INVALID_REQUEST_BODY` | 400 | ✅ Pasa |
-| [CP-12](evidencias/CP-12.png) | Parámetro obligatorio faltante | `GET /negocios/{id}/horarios-ocupados` · horariosOcupados | Sin `fecha` | 400 `MISSING_PARAMETER` | 400 | ✅ Pasa · 🐞 [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
-| [CP-13](evidencias/CP-13.png) | Coordenadas `NaN` en búsqueda de cercanos | `GET /negocios/cercanos` · cercanos | `latitud=NaN&longitud=NaN` | 400 `INVALID_COORDINATES` | 400 | ✅ Pasa · 🐞 [BUG-03](#bug-03--coordenadas-nan-aceptadas-como-válidas) |
+| [CP-08](evidencias/CP-08.png) | Texto en un parámetro numérico | `GET /negocios/abc` · obtener | `id = "abc"` | 400 `INVALID_PARAMETER` en RFC 7807, sin repetir el valor | 400 |  Pasa ·  [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
+| [CP-09](evidencias/CP-09.png) | Fecha inválida en el cuerpo | `POST /citas` · crear_2 | `"2027-13-45T25:00:00"` | 400 `INVALID_REQUEST_BODY` | 400 |  Pasa |
+| [CP-10](evidencias/CP-10.png) | Registro con correo mal formado y campos vacíos / null | `POST /usuarios` · registrar | Nombre `""`, correo sin `@`, password `null` | 400 `VALIDATION_ERROR` con un error por campo | 400 |  Pasa |
+| [CP-11](evidencias/CP-11.png) | JSON mal estructurado (cuerpo cortado) | `POST /citas` · crear_2 | `{ "servicioId": 1, "fechaHoraInicio":` | 400 `INVALID_REQUEST_BODY` | 400 |  Pasa |
+| [CP-12](evidencias/CP-12.png) | Parámetro obligatorio faltante | `GET /negocios/{id}/horarios-ocupados` · horariosOcupados | Sin `fecha` | 400 `MISSING_PARAMETER` | 400 |  Pasa ·  [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
+| [CP-13](evidencias/CP-13.png) | Coordenadas `NaN` en búsqueda de cercanos | `GET /negocios/cercanos` · cercanos | `latitud=NaN&longitud=NaN` | 400 `INVALID_COORDINATES` | 400 |  Pasa ·  [BUG-03](#bug-03--coordenadas-nan-aceptadas-como-válidas) |
 
 ### 3. Lógica de negocio (404 / 409 / reglas)
 
 | ID | Caso | Endpoint · operationId | Entrada | Esperado | Obtenido | Estado |
 |---|---|---|---|---|---|---|
-| [CP-14](evidencias/CP-14.png) | Agendar en un horario ya ocupado | `POST /citas` · crear_2 | Mismo servicio y hora que CP-05 | 409 `TIME_SLOT_TAKEN` | 409 | ✅ Pasa |
-| [CP-15](evidencias/CP-15.png) | Agendar una cita en el pasado | `POST /citas` · crear_2 | `"2020-01-10T10:00:00"` | 400 `APPOINTMENT_IN_PAST` | 400 | ✅ Pasa |
-| [CP-16](evidencias/CP-16.png) | Registrar un correo duplicado | `POST /usuarios` · registrar | Correo del cliente demo | 409 `USER_ALREADY_EXISTS` en < 2 s | 409 | ✅ Pasa · 🐞 [BUG-04](#bug-04--registro-lento-más-de-2-s-por-consulta-dns-sin-caché) |
-| [CP-17](evidencias/CP-17.png) | Consultar un negocio inexistente | `GET /negocios/999999` · obtener | — | 404 `BUSINESS_NOT_FOUND` | 404 | ✅ Pasa |
-| [CP-18](evidencias/CP-18.png) | Eliminar una cita confirmada sin cancelarla | `DELETE /citas/{id}` · eliminar_2 | Cita en estado `CONFIRMADA` | 409 `INVALID_STATE_TRANSITION` | 409 | ✅ Pasa |
+| [CP-14](evidencias/CP-14.png) | Agendar en un horario ya ocupado | `POST /citas` · crear_2 | Mismo servicio y hora que CP-05 | 409 `TIME_SLOT_TAKEN` | 409 |  Pasa |
+| [CP-15](evidencias/CP-15.png) | Agendar una cita en el pasado | `POST /citas` · crear_2 | `"2020-01-10T10:00:00"` | 400 `APPOINTMENT_IN_PAST` | 400 |  Pasa |
+| [CP-16](evidencias/CP-16.png) | Registrar un correo duplicado | `POST /usuarios` · registrar | Correo del cliente demo | 409 `USER_ALREADY_EXISTS` en < 2 s | 409 |  Pasa ·  [BUG-04](#bug-04--registro-lento-más-de-2-s-por-consulta-dns-sin-caché) |
+| [CP-17](evidencias/CP-17.png) | Consultar un negocio inexistente | `GET /negocios/999999` · obtener | — | 404 `BUSINESS_NOT_FOUND` | 404 |  Pasa |
+| [CP-18](evidencias/CP-18.png) | Eliminar una cita confirmada sin cancelarla | `DELETE /citas/{id}` · eliminar_2 | Cita en estado `CONFIRMADA` | 409 `INVALID_STATE_TRANSITION` | 409 |  Pasa |
 
 ### 4. Seguridad (401 / 403 / inyección / fuga de información)
 
 | ID | Caso | Endpoint · operationId | Entrada | Esperado | Obtenido | Estado |
 |---|---|---|---|---|---|---|
-| [CP-19](evidencias/CP-19.png) | Endpoint protegido sin token | `GET /negocios` · listar | Sin `Authorization` | 401 en RFC 7807 | 401 | ✅ Pasa |
-| [CP-20](evidencias/CP-20.png) | Token con el payload alterado | `GET /negocios` · listar | Payload cambiado a `ROLE_ADMIN`, firma original | 401 (firma no coincide) | 401 | ✅ Pasa |
-| [CP-21](evidencias/CP-21.png) | Token con un carácter extra en la firma | `GET /negocios` · listar | Token válido + `"x"` al final | 401 | 401 | ✅ Pasa · 🐞 [BUG-01](#bug-01--se-aceptaba-un-jwt-con-un-carácter-extra-en-la-firma) |
-| [CP-22](evidencias/CP-22.png) | Rol cliente intenta crear un negocio | `POST /negocios` · crear | Token de `CLIENTE` | 403 `FORBIDDEN` | 403 | ✅ Pasa |
-| [CP-23](evidencias/CP-23.png) | Reutilizar un refresh token ya usado | `POST /tokens/renovacion` · renovar | Refresh token consumido una vez antes | 401 `INVALID_REFRESH_TOKEN` (rotación) | 401 | ✅ Pasa |
-| [CP-24](evidencias/CP-24.png) | Inyección SQL en el login | `POST /sesiones` · iniciarSesion | `' OR 1=1 --` / `' OR '1'='1` | 400 `VALIDATION_ERROR`, sin errores SQL ni nombres de tablas | 400 | ✅ Pasa |
-| [CP-25](evidencias/CP-25.png) | Etiqueta `<script>` en el nombre del perfil | `PUT /usuarios/perfil` · actualizarPerfil | `<script>alert('xss')</script>` | 400 `VALIDATION_ERROR`, la respuesta no refleja el script | 400 | ✅ Pasa |
-| [CP-26](evidencias/CP-26.png) | Ruta inexistente sin detalles internos | `GET /ruta-que-no-existe` | — | 404 `ROUTE_NOT_FOUND`, sin trazas ni "static resource" | 404 | ✅ Pasa · 🐞 [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
+| [CP-19](evidencias/CP-19.png) | Endpoint protegido sin token | `GET /negocios` · listar | Sin `Authorization` | 401 en RFC 7807 | 401 |  Pasa |
+| [CP-20](evidencias/CP-20.png) | Token con el payload alterado | `GET /negocios` · listar | Payload cambiado a `ROLE_ADMIN`, firma original | 401 (firma no coincide) | 401 |  Pasa |
+| [CP-21](evidencias/CP-21.png) | Token con un carácter extra en la firma | `GET /negocios` · listar | Token válido + `"x"` al final | 401 | 401 |  Pasa ·  [BUG-01](#bug-01--se-aceptaba-un-jwt-con-un-carácter-extra-en-la-firma) |
+| [CP-22](evidencias/CP-22.png) | Rol cliente intenta crear un negocio | `POST /negocios` · crear | Token de `CLIENTE` | 403 `FORBIDDEN` | 403 |  Pasa |
+| [CP-23](evidencias/CP-23.png) | Reutilizar un refresh token ya usado | `POST /tokens/renovacion` · renovar | Refresh token consumido una vez antes | 401 `INVALID_REFRESH_TOKEN` (rotación) | 401 |  Pasa |
+| [CP-24](evidencias/CP-24.png) | Inyección SQL en el login | `POST /sesiones` · iniciarSesion | `' OR 1=1 --` / `' OR '1'='1` | 400 `VALIDATION_ERROR`, sin errores SQL ni nombres de tablas | 400 |  Pasa |
+| [CP-25](evidencias/CP-25.png) | Etiqueta `<script>` en el nombre del perfil | `PUT /usuarios/perfil` · actualizarPerfil | `<script>alert('xss')</script>` | 400 `VALIDATION_ERROR`, la respuesta no refleja el script | 400 |  Pasa |
+| [CP-26](evidencias/CP-26.png) | Ruta inexistente sin detalles internos | `GET /ruta-que-no-existe` | — | 404 `ROUTE_NOT_FOUND`, sin trazas ni "static resource" | 404 |  Pasa ·  [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
 
 ### 5. Buenas prácticas REST (verbos, Content-Type, CORS, tiempos)
 
 | ID | Caso | Endpoint · operationId | Entrada | Esperado | Obtenido | Estado |
 |---|---|---|---|---|---|---|
 | [CP-27](evidencias/CP-27.png) | Verbo HTTP no permitido | `PATCH /negocios` | — | 405 `METHOD_NOT_ALLOWED` + encabezado `Allow: GET, POST` | 405 | ✅ Pasa · 🐞 [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
-| [CP-28](evidencias/CP-28.png) | Content-Type distinto de JSON | `POST /citas` · crear_2 | Cuerpo XML con `Content-Type: application/xml` | 415 `UNSUPPORTED_MEDIA_TYPE` | 415 | ✅ Pasa · 🐞 [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
-| [CP-29](evidencias/CP-29.png) | CORS: preflight desde el frontend | `OPTIONS /negocios` | `Origin: http://localhost:5173` | 200 con `Access-Control-Allow-Origin` = ese origen | 200 | ✅ Pasa |
-| [CP-30](evidencias/CP-30.png) | CORS: preflight desde un origen no permitido | `OPTIONS /negocios` | `Origin: https://sitio-malicioso.example` | 403, sin `Access-Control-Allow-Origin` | 403 | ✅ Pasa |
-| [CP-31](evidencias/CP-31.png) | Límite de peticiones en el login | `POST /sesiones` · iniciarSesion | Contraseña incorrecta repetida hasta el límite (5/min) | 429 `RATE_LIMIT_EXCEEDED` con `Retry-After` y `RateLimit-*` | 429 | ✅ Pasa |
+| [CP-28](evidencias/CP-28.png) | Content-Type distinto de JSON | `POST /citas` · crear_2 | Cuerpo XML con `Content-Type: application/xml` | 415 `UNSUPPORTED_MEDIA_TYPE` | 415 |  Pasa ·  [BUG-02](#bug-02--errores-del-framework-en-inglés-sin-code-y-con-detalles-internos) |
+| [CP-29](evidencias/CP-29.png) | CORS: preflight desde el frontend | `OPTIONS /negocios` | `Origin: http://localhost:5173` | 200 con `Access-Control-Allow-Origin` = ese origen | 200 |  Pasa |
+| [CP-30](evidencias/CP-30.png) | CORS: preflight desde un origen no permitido | `OPTIONS /negocios` | `Origin: https://sitio-malicioso.example` | 403, sin `Access-Control-Allow-Origin` | 403 |  Pasa |
+| [CP-31](evidencias/CP-31.png) | Límite de peticiones en el login | `POST /sesiones` · iniciarSesion | Contraseña incorrecta repetida hasta el límite (5/min) | 429 `RATE_LIMIT_EXCEEDED` con `Retry-After` y `RateLimit-*` | 429 |  Pasa |
 
 Los **tiempos de respuesta** se verifican en los 40 requests con la aserción global (< 2000 ms). En la corrida
 final el promedio fue de 49 ms y el máximo de 708 ms.
